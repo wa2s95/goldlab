@@ -54,9 +54,12 @@ try:
 except ImportError:                                   # pragma: no cover
     mt5 = None
 
+from .data import TIMEFRAMES, resample_ohlc
+from .strategies import REGISTRY, get_strategy
 from .strategy import generate_signals
 
-BAR_SECONDS = 15 * 60
+M15_SECONDS = 15 * 60
+BAR_SECONDS = M15_SECONDS      # conserve pour compatibilite ; voir LiveConfig.bar_seconds
 
 
 @dataclass
@@ -66,6 +69,19 @@ class LiveConfig:
     journal_path: str = "live_signals.jsonl"
     close_margin_s: float = 3.0           # marge apres la cloture avant de lire MT5
     strategy_kwargs: dict = field(default_factory=dict)
+
+    # Nom dans le registre de `strategies.py`. "fib" reproduit exactement le
+    # comportement historique en passant par strategy.generate_signals.
+    strategy: str = "fib"
+
+    # Echelle de temps de DECISION. Les bougies sont toujours demandees en M15
+    # a MT5 puis reagregees par `data.resample_ohlc` — la MEME fonction que le
+    # backtest. Demander directement du H4 au broker serait plus simple mais
+    # ses bornes de bougies dependent de son fuseau serveur : elles ne
+    # coincideraient pas forcement avec celles du backtest, et live et backtest
+    # ne mesureraient plus la meme strategie. C'est exactement le type d'ecart
+    # que compare_live_backtest.py sert a detecter.
+    timeframe: str = "M15"
 
     live_orders: bool = False             # sans ce flag : paper-trading, aucun ordre envoye
     magic: int = 20260724
@@ -82,6 +98,11 @@ class LiveConfig:
     # de ~0.10 l'esperance mesuree en backtest s'effondre (voir SCALPING.md).
     max_spread_ratio: float = 0.08
 
+    @property
+    def bar_seconds(self) -> int:
+        """Duree d'une barre de DECISION, en secondes."""
+        return TIMEFRAMES[self.timeframe] * 60
+
 
 def connect(login: int | None = None, password: str | None = None,
            server: str | None = None, path: str | None = None) -> None:
@@ -94,6 +115,27 @@ def connect(login: int | None = None, password: str | None = None,
     if login is not None:
         if not mt5.login(login, password=password, server=server):
             raise RuntimeError(f"mt5.login a echoue : {mt5.last_error()}")
+
+
+def aggregate_closed(df15: pd.DataFrame, timeframe: str,
+                     server_now: pd.Timestamp) -> pd.DataFrame:
+    """Reagrege des bougies M15 closes et ne garde que les barres TERMINEES.
+
+    Le second point est le piege. Apres reagregation, la derniere bougie du
+    resultat est presque toujours EN COURS : a 14h05, les M15 closes vont
+    jusqu'a 14h00 et produisent une bougie H4 « 12h00 » qui ne contient que la
+    moitie de sa periode. Decider dessus reviendrait a trader une bougie non
+    cloturee — un signal qui n'existera peut-etre plus une fois la bougie
+    finie, et qui ne correspond a rien dans le backtest.
+
+    On applique donc le meme critere de cloture qu'en M15, mais a l'echelle
+    cible : on ne garde `t` que si `t + duree_de_barre <= server_now`.
+    """
+    if timeframe == "M15":
+        return df15
+    out = resample_ohlc(df15, timeframe)
+    duree = pd.Timedelta(minutes=TIMEFRAMES[timeframe])
+    return out[out.index + duree <= server_now]
 
 
 def fetch_history(symbol: str, n_bars: int, server_now: pd.Timestamp) -> pd.DataFrame:
@@ -126,7 +168,7 @@ def fetch_history(symbol: str, n_bars: int, server_now: pd.Timestamp) -> pd.Data
     df = df.set_index("time").sort_index()
     df = df[~df.index.duplicated(keep="first")]
 
-    closed = df.index + pd.Timedelta(seconds=BAR_SECONDS) <= server_now
+    closed = df.index + pd.Timedelta(seconds=M15_SECONDS) <= server_now
     df = df[closed]
 
     cols = [c for c in ("open", "high", "low", "close", "volume", "spread") if c in df.columns]
@@ -355,7 +397,7 @@ def enforce_time_stop(config: LiveConfig, server_now: pd.Timestamp) -> list[dict
     if config.max_hold_bars <= 0:
         return []
 
-    limit_s = config.max_hold_bars * BAR_SECONDS
+    limit_s = config.max_hold_bars * config.bar_seconds
     now_s = _epoch_seconds(server_now)
     actions = []
     for p in magic_positions(config.symbol, config.magic):
@@ -363,7 +405,8 @@ def enforce_time_stop(config: LiveConfig, server_now: pd.Timestamp) -> list[dict
         if age_s < limit_s:
             continue
         res = close_position(config, p, "timestop")
-        actions.append({"ticket": p.ticket, "age_bars": round(age_s / BAR_SECONDS, 1), **res})
+        actions.append({"ticket": p.ticket,
+                        "age_bars": round(age_s / config.bar_seconds, 1), **res})
         print(f"  time-stop : position {p.ticket} ouverte depuis "
               f"{age_s / 3600:.1f} h -> {res['status']}"
               + (f" ({res.get('reason', '')})" if res["status"] != "closed" else ""))
@@ -433,9 +476,15 @@ def _guard_reason(config: LiveConfig, state: dict, n_open_positions: int) -> str
     return None
 
 
-def _next_bar_close(now: datetime) -> datetime:
+def _next_bar_close(now: datetime, bar_seconds: int = M15_SECONDS) -> datetime:
+    """Prochaine cloture de bougie de DECISION.
+
+    En H4 on ne se reveille que toutes les 4 h : se reveiller toutes les 15 min
+    ferait relire l'historique 16 fois pour rien, et surtout ferait passer 15
+    fois sur une bougie H4 encore en cours.
+    """
     epoch = now.timestamp()
-    next_boundary = (int(epoch) // BAR_SECONDS + 1) * BAR_SECONDS
+    next_boundary = (int(epoch) // bar_seconds + 1) * bar_seconds
     return datetime.fromtimestamp(next_boundary, tz=timezone.utc)
 
 
@@ -500,7 +549,8 @@ def run(config: LiveConfig) -> None:
               f"{len(existing)} position(s) existante(s) relue(s) au demarrage.")
 
     while True:
-        target = _next_bar_close(datetime.now(timezone.utc)) + timedelta(seconds=config.close_margin_s)
+        target = (_next_bar_close(datetime.now(timezone.utc), config.bar_seconds)
+                  + timedelta(seconds=config.close_margin_s))
         _sleep_until(target)
 
         server_now = current_server_time(config.symbol)
@@ -511,11 +561,15 @@ def run(config: LiveConfig) -> None:
         if config.live_orders:
             enforce_time_stop(config, server_now)
 
-        df = fetch_history(config.symbol, config.n_bars, server_now)
+        # On demande assez de M15 pour reconstituer n_bars barres de decision.
+        ratio = config.bar_seconds // M15_SECONDS
+        df15 = fetch_history(config.symbol, config.n_bars * ratio + 4 * ratio,
+                             server_now)
+        df = aggregate_closed(df15, config.timeframe, server_now)
         if df.empty:
             continue
 
-        ev = generate_signals(df, **config.strategy_kwargs)
+        ev = get_strategy(config.strategy)(df, **config.strategy_kwargs)
         if ev.empty:
             continue
 
@@ -546,6 +600,40 @@ def run(config: LiveConfig) -> None:
                   f"-> {order_result['status']}")
 
 
+def build_strategy_kwargs(strategy: str, args) -> dict:
+    """Assemble les arguments de la strategie et VALIDE les noms.
+
+    La validation par signature n'est pas du zele. Un `--strat-param nn=48`
+    mal orthographie serait sinon ignore en silence : le bot tournerait sur la
+    valeur par defaut du canal en croyant appliquer 48, et le journal ne
+    montrerait aucune anomalie. On refuse de demarrer plutot que de trader une
+    configuration que personne n'a choisie.
+    """
+    import inspect
+
+    kwargs = {"rr": args.rr, "exit_model": args.exit_model,
+              "sl_atr": args.sl_atr, "sl_cap_atr": args.sl_cap_atr}
+    if strategy == "fib":                      # parametres d'entree historiques
+        kwargs.update(k=args.k, fib_hi=args.fib_hi)
+
+    accepted = set(inspect.signature(get_strategy(strategy)).parameters)
+    for item in args.strat_param:
+        if "=" not in item:
+            raise SystemExit(f"--strat-param attend NOM=VALEUR, recu : {item!r}")
+        nom, _, brut = item.partition("=")
+        nom = nom.strip()
+        if nom not in accepted:
+            raise SystemExit(
+                f"--strat-param {nom!r} inconnu pour la strategie {strategy!r}. "
+                f"Parametres acceptes : {sorted(accepted - {'df', 'kw'})}")
+        try:
+            val = float(brut)
+        except ValueError:
+            raise SystemExit(f"--strat-param {nom}={brut!r} n'est pas un nombre")
+        kwargs[nom] = int(val) if val.is_integer() else val
+    return kwargs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--symbol", default="XAUUSD")
@@ -559,6 +647,14 @@ def main() -> int:
     # sur le segment train 2022-04 -> 2024-10 et mesures ailleurs. Ils ne sont
     # PAS les anciens defauts (k=2, rr=2, fib_hi=0.618), qui se sont reveles
     # la plus mauvaise configuration de toute la grille sur les 4 segments.
+    ap.add_argument("--strategy", default="fib", choices=sorted(REGISTRY),
+                    help="strategie d'entree, depuis le registre de strategies.py")
+    ap.add_argument("--timeframe", default="M15", choices=sorted(TIMEFRAMES),
+                    help="echelle de DECISION ; les bougies sont lues en M15 puis "
+                         "reagregees par la meme fonction que le backtest")
+    ap.add_argument("--strat-param", action="append", default=[], metavar="NOM=VALEUR",
+                    help="parametre d'entree propre a la strategie, repetable "
+                         "(ex : --strat-param n=48 --strat-param min_adx=0)")
     ap.add_argument("--k", type=float, default=3.0)
     ap.add_argument("--rr", type=float, default=3.0)
     ap.add_argument("--fib-hi", type=float, default=0.786)
@@ -589,9 +685,8 @@ def main() -> int:
     connect(login=args.login, password=args.password, server=args.server, path=args.mt5_path)
     config = LiveConfig(
         symbol=args.symbol, n_bars=args.n_bars, journal_path=args.journal,
-        strategy_kwargs={"k": args.k, "rr": args.rr, "fib_hi": args.fib_hi,
-                         "exit_model": args.exit_model, "sl_atr": args.sl_atr,
-                         "sl_cap_atr": args.sl_cap_atr},
+        strategy=args.strategy, timeframe=args.timeframe,
+        strategy_kwargs=build_strategy_kwargs(args.strategy, args),
         live_orders=args.live_orders, magic=args.magic, risk_pct=args.risk_pct,
         daily_loss_limit_R=args.daily_loss_limit, slippage_points=args.deviation,
         max_positions=args.max_positions, max_hold_bars=args.max_hold_bars,
