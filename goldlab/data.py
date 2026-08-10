@@ -84,6 +84,57 @@ def load_dukascopy(path: str) -> pd.DataFrame:
     return df[~df.index.duplicated(keep="first")].sort_index()
 
 
+TIMEFRAMES = {"M15": 15, "M30": 30, "H1": 60, "H4": 240, "D1": 1440}
+
+
+def resample_ohlc(df: pd.DataFrame, timeframe: str) -> pd.DataFrame:
+    """Agrege des bougies M15 vers une echelle de temps superieure.
+
+    Motivation (SCALPING.md §4) : le rapport cout/risque est ce qui condamne
+    toutes les configurations en M15. L'ATR croissant approximativement en
+    racine de T, monter d'echelle le divise mecaniquement — environ par 2 en
+    H1 et par 4 en H4. C'est la seule piste que les donnees soutiennent
+    activement, et elle se teste sans telecharger quoi que ce soit.
+
+    Trois details qui comptent :
+
+    - `label="left"` et `closed="left"` : l'horodatage d'une bougie est son
+      DEBUT, comme dans les exports MT5 et Dukascopy. Utiliser le defaut
+      pandas decalerait tout l'index d'une bougie et donc tous les signaux.
+
+    - le spread est agrege par la MOYENNE, pas par le minimum. Sur une bougie
+      H4 on subit le spread du moment ou l'on entre, pas le meilleur de la
+      periode ; la moyenne est l'hypothese neutre, le minimum serait de
+      l'optimisme deguise.
+
+    - les bougies vides sont retirees. `resample` en cree une par intervalle
+      du calendrier, week-ends compris, ou l'or ne cote pas ; les garder
+      injecterait des bougies plates, exactement le defaut qui faisait
+      apprendre « le marche est ferme » au modele directionnel
+      (RESULTATS_STRATEGIES.md §7b).
+
+    L'operation est causale : une bougie agregee ne contient que des bougies
+    M15 de son propre intervalle.
+    """
+    if timeframe not in TIMEFRAMES:
+        raise ValueError(
+            f"timeframe inconnu : {timeframe!r} (attendu {sorted(TIMEFRAMES)})")
+
+    rule = f"{TIMEFRAMES[timeframe]}min"
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last",
+           "volume": "sum", "spread": "mean"}
+    agg = {k: v for k, v in agg.items() if k in df.columns}
+
+    out = df.resample(rule, label="left", closed="left").agg(agg)
+    # une bougie sans close est une bougie sans aucun tick : elle n'existe pas
+    out = out[out["close"].notna()]
+    if "volume" in out.columns:
+        # sum() rend 0 la ou tout etait NaN ; on ne fabrique pas un volume nul
+        out.loc[df["volume"].resample(rule, label="left",
+                                      closed="left").count() == 0, "volume"] = np.nan
+    return out
+
+
 def synthetic_gold(n_bars: int = 200_000, seed: int = 7,
                    start: str = "2018-01-01", freq: str = "15min") -> pd.DataFrame:
     """Serie synthetique aux proprietes proches de l'or M15.

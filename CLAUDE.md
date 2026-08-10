@@ -32,10 +32,16 @@ un joli backtest.**
    celles du run courant) — chaque nouveau `k`, `rr`, `fib-hi`, seuil, etc.
    testé incrémente ce compteur, même si le résultat n'est pas gardé.
 
-   **Compteur au 2026-08-10 : 1339.** (21 avant le balayage SL/TP, + 960
+   **Compteur au 2026-08-10 : 2635.** (21 avant le balayage SL/TP, + 960
    configurations dans `research_scalping.py`, + 16 pour le scalping serré
-   <2h — voir `SCALPING.md` —, + 342 pour la comparaison des familles
-   d'entrée — voir `RESULTATS_STRATEGIES.md`.)
+   <2h — voir `SCALPING.md` —, + 1296 pour la comparaison des familles
+   d'entrée en M15, H1 et H4 — voir `RESULTATS_STRATEGIES.md`.)
+
+   Chaque échelle de temps balayée compte pour elle-même : un balayage H4
+   n'annule pas le coût statistique du balayage M15, il s'y ajoute. C'est
+   pour ça que le seuil du hasard passe de 0,14 (M15) à 0,41 (H4) et qu'il
+   devient très difficile de conclure quoi que ce soit sur ce jeu de données.
+   La bonne réponse est plus d'années, pas un balayage de plus.
 
    Préférer désormais `backtest.deflated_sharpe()` à `deflated_pvalue()`.
    Šidák suppose les essais indépendants ; sur une grille dense de plusieurs
@@ -85,8 +91,16 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
 - [ ] Recalculer les résultats de méta-labeling de `RESULTATS.md` : ils ont été
       produits avec `htf_vol` NaN 71 % du temps (donc valant 0.0), défaut
       corrigé depuis. Les résultats au niveau stratégie ne sont pas touchés.
-- [ ] Tester H1 / H4 — seule piste que les données soutiennent activement,
-      le coût/risque décroissant en √T (raisonnement de `SCALPING.md` §4).
+- [x] Tester H1 / H4 → `research_entries.py --timeframe H4 --combine`.
+      Mécanisme **confirmé** : le coût/risque est divisé par ~3,7, et
+      `donchian` devient la seule famille positive (H4 TEST +0,122 R).
+      Mais 8 années positives sur 14, trois années négatives consécutives
+      dans le TEST, et le résultat tient à 2025-2026 — une tendance
+      haussière massive, que suit un suiveur de tendance. **Pas un
+      avantage.** Ne pas ré-optimiser sur cet historique : sa puissance
+      statistique est consommée.
+- [ ] Trouver plus d'historique (années 2000) : c'est la contrainte qui bloque
+      maintenant, H4 n'offre que 23 567 barres sur 13,6 ans.
 - [ ] Filtre calendrier macro (NFP, CPI, FOMC) : pas d'entrée dans la fenêtre.
 - [ ] Étude d'ablation feature par feature.
 - [x] Tester d'autres familles d'entrée que Fibonacci → `research_entries.py`,

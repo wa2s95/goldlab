@@ -49,6 +49,34 @@ def load_any(path: str) -> pd.DataFrame:
     return load_dukascopy(path) if "timestamp" in head else load_mt5_csv(path)
 
 
+def load_combined(paths: list[str] | None = None) -> pd.DataFrame:
+    """Concatene tous les jeux en une serie continue, a spread UNIFORME.
+
+    Motivation : en H4, chaque fichier pris isolement donne 50 a 300 trades,
+    tres en dessous des ~200 exiges par la regle 6 de CLAUDE.md pour conclure.
+    Mis bout a bout, les trois couvrent 2013-2026 sans chevauchement et sans
+    trou (2020-12-30 / 2021-01-03 / 2022-04-18 / 2022-04-20), ce qui rend
+    l'echelle H4 mesurable.
+
+    La colonne `spread` est DELIBEREMENT supprimee. Seul le fichier MT5 en a
+    une (~6 points), les fichiers Dukascopy n'en ont pas : les garder
+    reviendrait a facturer 6 points sur 2022-2026 et l'hypothese forfaitaire
+    (25 points par defaut) sur 2013-2021, soit un cout 4 fois plus eleve sur
+    la partie qui sert justement de validation. C'est le confondant identifie
+    dans RESULTATS_STRATEGIES.md §5 ; ici on l'elimine par construction en
+    imposant la meme hypothese partout.
+    """
+    paths = paths or ([OOS_CSV[0], OOS_CSV[1], MAIN_CSV])
+    parts = []
+    for p in paths:
+        d = load_any(p)
+        parts.append(d.drop(columns=["spread"], errors="ignore"))
+    out = pd.concat(parts).sort_index()
+    out = out[~out.index.duplicated(keep="first")]
+    out["spread"] = np.nan          # force le repli sur l'hypothese uniforme
+    return out
+
+
 def resolve_fast(df: pd.DataFrame, ev: pd.DataFrame, max_bars: int,
                  spread_points: float = 25.0,
                  slippage_points: float = SLIPPAGE_POINTS) -> pd.DataFrame:

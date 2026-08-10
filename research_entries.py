@@ -43,8 +43,9 @@ import numpy as np
 import pandas as pd
 
 from goldlab.backtest import deflated_sharpe
+from goldlab.data import TIMEFRAMES, resample_ohlc
 from goldlab.research import (MAIN_CSV, OOS_CSV, TRAIN_END, apply_barriers,
-                              load_any, resolve_fast, summarize)
+                              load_any, load_combined, resolve_fast, summarize)
 from goldlab.strategies import REGISTRY, get_strategy
 
 pd.set_option("display.width", 200)
@@ -86,7 +87,15 @@ EXIT_GRID = (
     + [{"model": "atr", "sl_atr": 1.0, "sl_cap_atr": np.nan}]
 )
 RRS = (1.5, 2.0, 3.0)
-MAX_BARSS = (32, 96)          # 8 h et 24 h
+
+# Le time-stop est exprime en HEURES, pas en barres : c'est la seule facon de
+# comparer equitablement M15, H1 et H4. « 32 barres » ne veut rien dire d'une
+# echelle a l'autre ; « 8 h » veut dire la meme chose partout.
+MAX_HOLD_HOURS = (8, 24)
+
+
+def max_bars_for(bar_minutes: int) -> tuple[int, ...]:
+    return tuple(max(1, int(h * 60 / bar_minutes)) for h in MAX_HOLD_HOURS)
 
 
 # Les parametres d'ENTREE sont stockes prefixes (`p_n`, `p_min_adx`...) et non
@@ -123,7 +132,7 @@ def entry_label(name: str, params: dict) -> str:
     return f"{name}(" + ", ".join(f"{k}={v:g}" for k, v in params.items()) + ")"
 
 
-def exit_label(cfg: dict) -> str:
+def exit_label(cfg: dict, bar_minutes: int = 15) -> str:
     if cfg["model"] == "atr":
         d = f"SL={cfg['sl_atr']:g} ATR"
     elif cfg["model"] == "fib_cap":
@@ -131,16 +140,18 @@ def exit_label(cfg: dict) -> str:
     else:
         d = "SL=geo"
     return (f"{d}, TP={cfg['rr']:g} R, time-stop={int(cfg['max_bars'])} barres "
-            f"({int(cfg['max_bars']) * 15 / 60:g} h)")
+            f"({int(cfg['max_bars']) * bar_minutes / 60:g} h)")
 
 
-def full_label(row: dict) -> str:
-    return f"{entry_label(row['strategy'], entry_params(row))} | {exit_label(row)}"
+def full_label(row: dict, bar_minutes: int = 15) -> str:
+    return (f"{entry_label(row['strategy'], entry_params(row))} | "
+            f"{exit_label(row, bar_minutes)}")
 
 
 # --------------------------------------------------------------------------
 def sweep(df: pd.DataFrame, names: list[str], train_end: str,
-          spread: float, verbose: bool = True) -> pd.DataFrame:
+          spread: float, verbose: bool = True,
+          max_barss: tuple[int, ...] = (32, 96)) -> pd.DataFrame:
     """Balaye toutes les familles. Les metriques renvoyees sont celles du TRAIN."""
     rows = []
     for name in names:
@@ -159,7 +170,7 @@ def sweep(df: pd.DataFrame, names: list[str], train_end: str,
                 print(f"  {entry_label(name, params):<42} -> {len(base):5d} signaux "
                       f"({len(base) / annees:4.0f}/an)")
 
-            for ex, rr, mb in itertools.product(EXIT_GRID, RRS, MAX_BARSS):
+            for ex, rr, mb in itertools.product(EXIT_GRID, RRS, max_barss):
                 ev = apply_barriers(base, ex["model"], rr,
                                     sl_atr=ex["sl_atr"], sl_cap_atr=ex["sl_cap_atr"])
                 full = resolve_fast(df, ev, max_bars=mb, spread_points=spread)
@@ -215,20 +226,44 @@ def main() -> int:
     ap.add_argument("--min-trades", type=int, default=200,
                     help="regle 6 de CLAUDE.md : pas de conclusion sous ~200 trades")
     ap.add_argument("--top", type=int, default=8)
-    ap.add_argument("--out", default="research_entries_results.csv")
+    ap.add_argument("--timeframe", default="M15", choices=sorted(TIMEFRAMES),
+                    help="echelle de temps ; les donnees M15 sont reagregees")
+    ap.add_argument("--trials-deja", type=int, default=997,
+                    help="configurations deja comptees avant ce balayage "
+                         "(voir le compteur de CLAUDE.md)")
+    ap.add_argument("--combine", action="store_true",
+                    help="reunit 2013-2026 en une serie continue a spread uniforme ; "
+                         "indispensable en H4, ou chaque fichier isole donne trop "
+                         "peu de trades pour conclure (regle 6 de CLAUDE.md)")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
+    if args.out is None:
+        args.out = f"research_entries_{args.timeframe}.csv"
 
     unknown = [s for s in args.strategies if s not in ENTRY_GRIDS]
     if unknown:
         print(f"strategies inconnues : {unknown} (dispo : {sorted(ENTRY_GRIDS)})")
         return 1
 
-    df = load_any(args.csv)
+    bar_min = TIMEFRAMES[args.timeframe]
+    max_barss = max_bars_for(bar_min)
+
+    df = load_combined() if args.combine else load_any(args.csv)
+    if args.combine:
+        print(f"jeux reunis 2013-2026, spread uniforme = {args.spread:g} points "
+              f"(le confondant de spread est elimine par construction)")
+    if args.timeframe != "M15":
+        avant = len(df)
+        df = resample_ohlc(df, args.timeframe)
+        print(f"reagrege M15 -> {args.timeframe} : {avant:,} -> {len(df):,} barres")
     print(f"{len(df):,} barres | {df.index[0]} -> {df.index[-1]}")
-    print(f"train <= {args.train_end} | TEST > {args.train_end}\n")
+    print(f"train <= {args.train_end} | TEST > {args.train_end}")
+    print(f"time-stop teste : {max_barss} barres = "
+          f"{tuple(int(b * bar_min / 60) for b in max_barss)} h\n")
 
     print("=== BALAYAGE (metriques du segment TRAIN uniquement) ===")
-    grid = sweep(df, args.strategies, args.train_end, args.spread)
+    grid = sweep(df, args.strategies, args.train_end, args.spread,
+                 max_barss=max_barss)
     if grid.empty:
         print("aucune configuration exploitable."); return 1
     n_trials = len(grid)
@@ -271,14 +306,16 @@ def main() -> int:
 
     print(f"\n{'=' * 100}\n=== CONFIGS FIGEES SUR TRAIN, MESUREES AILLEURS ===\n{'=' * 100}")
     for row in best_par_famille:
-        print(f"\n--- {full_label(row)} ---")
+        print(f"\n--- {full_label(row, bar_min)} ---")
         print(evaluate(df, row, args.spread, segments).to_string(index=False))
 
     # --- regimes hors echantillon -------------------------------------------
     oos_frames = {}
     for path in args.oos_csv:
         try:
-            oos_frames[path.split("/")[-1]] = load_any(path)
+            d = load_any(path)
+            oos_frames[path.split("/")[-1]] = (
+                d if args.timeframe == "M15" else resample_ohlc(d, args.timeframe))
         except FileNotFoundError:
             print(f"\n(absent : {path})")
 
@@ -314,10 +351,11 @@ def main() -> int:
               f"{'SIGNIFICATIF' if d['significatif_5pct'] else '— non significatif'}")
 
     print(f"\n{'=' * 100}")
-    print(f"n_trials de ce balayage : {n_trials}. Cumule avec les 997 deja comptees "
-          f"dans CLAUDE.md : {n_trials + 997}.")
-    print("C'est cette valeur qu'il faut reporter dans CLAUDE.md et passer a "
-          "run_analysis.py --n-trials.")
+    print(f"n_trials de ce balayage : {n_trials}. Cumule avec les "
+          f"{args.trials_deja} deja comptees : {n_trials + args.trials_deja}.")
+    print("Reporter cette valeur dans CLAUDE.md. Chaque echelle de temps balayee "
+          "compte pour elle-meme : un balayage")
+    print("H4 n'annule pas le cout statistique du balayage M15, il s'y ajoute.")
     return 0
 
 

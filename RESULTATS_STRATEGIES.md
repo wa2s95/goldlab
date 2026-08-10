@@ -3,14 +3,17 @@
 Réponse à la demande : « fais le meilleur bot, et donne-moi les données
 pertinentes plus un pourcentage de chance que ça monte ou descende ».
 
-**Résumé en cinq lignes.** `RESULTATS.md` rejetait la stratégie Fibonacci sans
-pouvoir dire si le problème venait d'elle ou de l'actif. Trois familles
-d'entrée structurellement différentes ont été ajoutées et mesurées sur la même
+**Résumé.** `RESULTATS.md` rejetait la stratégie Fibonacci sans pouvoir dire si
+le problème venait d'elle ou de l'actif. Trois familles d'entrée
+structurellement différentes ont été ajoutées et mesurées sur la même
 machinerie : **les quatre échouent hors régime**, sans exception. Un prédicteur
 de direction calibré a été construit : son *Brier Skill Score* est **négatif sur
 les trois régimes**, c'est-à-dire qu'il fait moins bien qu'annoncer le taux de
-base. En chemin, **trois défauts silencieux** du pipeline ont été trouvés et
-corrigés — dont deux qui fabriquaient de la performance.
+base. La piste H1/H4 — la seule que les données soutenaient — a été testée sur
+13,6 ans réunis (§9) : le mécanisme est confirmé, `donchian` devient la seule
+famille positive, mais son avantage repose sur 2025-2026 après **trois années
+négatives consécutives**. En chemin, **trois défauts silencieux** du pipeline
+ont été trouvés et corrigés — dont deux qui fabriquaient de la performance.
 
 ---
 
@@ -27,8 +30,10 @@ corrigés — dont deux qui fabriquaient de la performance.
 | `tests/test_research.py` | équivalence stricte résolveur rapide ↔ référence |
 | `tests/test_stats.py` | calibration des tests statistiques eux-mêmes |
 | `tests/test_proba.py` | pièges de la cible directionnelle |
+| `data.resample_ohlc` | agrégation M15 → H1/H4, horodatage au début de bougie |
+| `tests/test_resample.py` | agrégation, causalité, et croissance de l'ATR en √T |
 
-Les tests passent de 68 à **106**. Toute stratégie ajoutée au registre est
+Les tests passent de 68 à **122**. Toute stratégie ajoutée au registre est
 automatiquement soumise à l'ensemble des garde-fous, sans action manuelle —
 un garde-fou qu'il faut penser à brancher finit toujours par ne pas l'être.
 
@@ -216,7 +221,73 @@ calibré quand les essais sont indépendants ; le DSR reste valide quand ils son
 corrélés, ce qui est le cas d'une grille dense, et il tient compte en prime de
 l'asymétrie et de l'épaisseur des queues.
 
-## 9. Ce que ce document ne dit pas
+## 9. La piste H1/H4, testée
+
+`SCALPING.md` §4 prédisait que monter d'échelle divise le rapport coût/risque,
+l'ATR croissant en √T. **La prédiction est exacte**, et c'est vérifié par test
+(`tests/test_resample.py::test_atr_croit_avec_l_echelle`) :
+
+| échelle | coût/risque médian, `donchian` | ratio vs M15 |
+|---|---|---|
+| M15 | 0,037 | 1,0 |
+| H1 | 0,010 | 0,27 |
+| H4 | 0,010 | 0,27 |
+
+### Le test décisif : 13,6 ans réunis, spread uniforme
+
+Pris isolément, chaque fichier donne 50 à 300 trades en H4 — très en dessous
+des ~200 exigés par la règle 6. Les trois jeux sont donc concaténés
+(2013-01 → 2026-07, sans trou ni chevauchement, 23 567 barres H4) avec un
+**spread uniforme de 25 points**, ce qui élimine par construction le
+confondant du §5. Entraînement 2013-2020 (8 ans), test 2021-2026 (5,5 ans).
+
+| famille | H1 train | H1 TEST | H4 train | H4 TEST |
+|---|---|---|---|---|
+| **`donchian`** | +0,032 | **+0,028** | +0,075 | **+0,122** |
+| `fib` | −0,078 | −0,032 | −0,031 | −0,102 |
+| `ma_pullback` | −0,085 | −0,036 | +0,004 | −0,043 |
+| `meanrev` | −0,160 | −0,074 | — | −0,017 |
+
+`donchian` est la **seule famille positive**, et elle l'est sur les quatre
+cases. C'est cohérent avec le mécanisme : le suivi de tendance est ce qui
+supporte le mieux un coût/risque abaissé.
+
+### Pourquoi ce n'est quand même pas un avantage
+
+L'analyse année par année de la configuration H4 retenue est sans appel :
+
+| | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 |
+|---|---|---|---|---|---|---|---|---|
+| exp_R | +0,12 | −0,20 | −0,16 | +0,25 | +0,14 | −0,06 | +0,23 | +0,31 |
+
+| | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|
+| exp_R | +0,20 | −0,14 | −0,10 | −0,01 | **+0,47** | **+0,64** |
+
+- **8 années positives sur 14** — à peine mieux qu'une pièce.
+- **Trois années négatives consécutives** (2022, 2023, 2024) *dans la période
+  de test*.
+- Le résultat du TEST tient à **2025 et 2026**. En retirant la seule année
+  2025, l'espérance globale tombe de +0,088 à +0,063 et t de 1,53 à 1,19.
+- DSR = 0,000. Le Sharpe attendu par pur hasard après ce balayage vaut 0,41
+  en H4, contre 0,087 réellement obtenu.
+
+`donchian` est un suiveur de tendance, et 2025-2026 est une tendance haussière
+massive sur l'or. **C'est exactement la conclusion de `RESULTATS.md`, un étage
+plus haut** : la stratégie capte la tendance, pas une inefficience. Un système
+qui perd trois ans d'affilée puis se refait sur un marché exceptionnel n'est
+pas un avantage, c'est une exposition longue déguisée.
+
+### Ce que la piste H1/H4 a quand même apporté
+
+Le mécanisme est confirmé et quantifié : monter d'échelle divise bien le
+coût/risque par ~3,7, et c'est la seule intervention testée qui fasse passer
+une famille du négatif au positif. Mais l'effet est trop petit pour être
+distingué du bruit avec l'historique disponible — et **H4 épuise les données**
+(23 567 barres, 13,6 ans, c'est tout ce qui existe). Descendre plus bas en
+fréquence de trading demanderait plus d'années, pas plus de réglages.
+
+## 10. Ce que ce document ne dit pas
 
 **Aucun avantage exploitable n'a été trouvé, et ce travail n'en crée pas.**
 
@@ -226,14 +297,23 @@ de la même manière et pour la même raison — le rapport coût/risque. Ce n'e
 pas un défaut de stratégie, c'est une propriété de l'actif à ce niveau de
 coûts et à cette échelle de temps.
 
+~~1. Changer d'échelle de temps vers le haut (H1, H4).~~ **Testé au §9.** Le
+mécanisme est confirmé — le coût/risque est bien divisé par ~3,7 — et
+`donchian` devient la seule famille positive. Mais l'avantage n'est pas
+distinguable du bruit et repose sur 2025-2026, après trois années négatives
+consécutives. H4 épuise l'historique disponible.
+
 Pistes qui restent ouvertes, par ordre de plausibilité décroissante :
 
-1. **Changer d'échelle de temps vers le haut** (H1, H4). Tout le raisonnement
-   de `SCALPING.md` sur le coût/risque pousse dans cette direction : l'ATR
-   croît en √T, donc le coût relatif décroît. C'est la seule piste que les
-   données existantes soutiennent activement.
-2. **Filtre calendrier macro** (NFP, CPI, FOMC), toujours non fait.
-3. **Changer d'actif** pour un instrument à spread relatif plus faible.
+1. **Plus d'années**, pas plus de réglages. C'est la contrainte qui bloque
+   maintenant : en H4 il n'existe que 23 567 barres. Un historique remontant
+   aux années 2000 rendrait le test de §9 concluant dans un sens ou dans
+   l'autre.
+2. **Changer d'actif** pour un instrument à spread relatif plus faible — le
+   coût/risque est le seul levier qui ait montré un effet mesurable.
+3. **Filtre calendrier macro** (NFP, CPI, FOMC), toujours non fait.
 
-Ce qu'il ne faut **pas** faire : ajouter des paramètres aux familles
-existantes. La grille montre déjà que la surface est plate et négative.
+Ce qu'il ne faut **pas** faire, en plus de ne pas ajouter de paramètres :
+ré-optimiser `donchian` en H4 sur ce même historique. Le §9 a déjà consommé
+la puissance statistique de ce jeu de données ; une configuration qui y
+paraîtrait meilleure serait du sur-apprentissage par construction.

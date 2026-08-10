@@ -7,4 +7,4 @@ __pycache__/
 # Etat runtime du bot live (reprise apres redemarrage), non reproductible et sans valeur d'archive
 *.state.json
 # Sorties regenerables par les scripts de recherche
-research_entries_results.csv
+research_entries*.csv
