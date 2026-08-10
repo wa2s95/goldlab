@@ -1,8 +1,21 @@
 """Chargement des donnees OHLCV.
 
 Supporte l'export standard MT5 (Outils > Historique > Exporter) et un CSV
-generique. Toute la suite du pipeline suppose un index datetime UTC trie et
-des colonnes open/high/low/close/volume/spread.
+generique. Le reste du pipeline suppose un index datetime trie et des
+colonnes open/high/low/close/volume/spread — mais PAS necessairement en UTC.
+
+load_mt5_csv() ne convertit aucune heure : les colonnes <DATE> <TIME> d'un
+export MT5 sont en heure serveur du broker, jamais en UTC, et sont gardees
+telles quelles. C'est deliberement le meme referentiel que celui utilise par
+goldlab/live.py (voir fetch_history()), qui ne convertit plus non plus vers
+l'UTC. strategy.py n'a aucune feature horaire absolue : le seul invariant a
+preserver est que live et backtest restent dans le meme referentiel — melanger
+un CSV en heure serveur avec un live converti en UTC (ou l'inverse) decale tous
+les signaux d'un nombre d'heures fixe (voir compare_live_backtest.py).
+
+load_dukascopy() est different : les exports dukascopy-node sont en UTC par
+construction, donc son index est bien en UTC. Ne pas melanger un CSV Dukascopy
+avec un journal live produit par live.py sans corriger ce decalage.
 """
 from __future__ import annotations
 

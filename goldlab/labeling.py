@@ -65,8 +65,16 @@ def apply_triple_barrier(df: pd.DataFrame, events: pd.DataFrame,
             "reason": reason, "pnl_price": pnl, "R": R,
         })
 
-    res = pd.DataFrame(out, index=events.index)
-    return events.join(res)
+    # Affectation POSITIONNELLE et non join() : deux setups distincts peuvent
+    # produire une entree sur la meme bougie, donc events.index contient des
+    # doublons. Un join() sur index duplique fait un produit cartesien et
+    # recopie le resultat du trade A sur le trade B (et gonfle le nombre de
+    # lignes). Sur XAUUSD M15 2022-2026 cela ajoutait 4 lignes fantomes.
+    res = pd.DataFrame(out)
+    joined = events.copy()
+    for col in res.columns:
+        joined[col] = res[col].to_numpy()
+    return joined
 
 
 def sample_weights(events: pd.DataFrame, df: pd.DataFrame) -> pd.Series:

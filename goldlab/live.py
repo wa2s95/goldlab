@@ -22,8 +22,20 @@ demarrage ou a chaque tentative d'entree :
     borne par volume_min/volume_max ;
   - arret des entrees si le R cumule du jour tombe a --daily-loss-limit ou
     en-dessous ;
-  - SL/TP verifies contre SYMBOL_TRADE_STOPS_LEVEL : distance trop faible ->
-    trade refuse et journalise comme tel, jamais envoye au broker.
+  - SL/TP normalises au pas de cotation du symbole puis verifies contre
+    SYMBOL_TRADE_STOPS_LEVEL : distance trop faible -> trade refuse et
+    journalise comme tel, jamais envoye au broker ;
+  - filtre de spread : entree refusee si le spread courant depasse
+    --max-spread-ratio du risque du trade ;
+  - TIME-STOP : toute position du magic ouverte depuis plus de
+    --max-hold-bars barres est fermee au marche.
+
+Le time-stop n'est pas une option de confort : le backtest resout chaque
+trade avec une barriere temporelle (max_bars dans labeling.apply_triple_barrier).
+Sans equivalent ici, le live et le backtest ne decrivent pas la meme
+strategie — une position peut rester ouverte indefiniment alors que le
+backtest l'aurait soldee, et, avec max_positions=1, bloquer toutes les
+entrees suivantes.
 """
 from __future__ import annotations
 
@@ -61,6 +73,14 @@ class LiveConfig:
     daily_loss_limit_R: float = -2.0
     max_positions: int = 1
     slippage_points: int = 20             # deviation max toleree par order_send
+
+    # duree maximale de detention, en barres. Doit valoir le meme nombre que
+    # le max_bars passe a apply_triple_barrier dans le backtest, sinon live et
+    # backtest ne mesurent pas la meme strategie. 32 barres M15 = 8 h.
+    max_hold_bars: int = 32
+    # spread maximal tolere a l'entree, en fraction du risque du trade. Au-dela
+    # de ~0.10 l'esperance mesuree en backtest s'effondre (voir SCALPING.md).
+    max_spread_ratio: float = 0.08
 
 
 def connect(login: int | None = None, password: str | None = None,
@@ -153,6 +173,40 @@ def magic_positions(symbol: str, magic: int) -> list:
     return [p for p in positions if p.magic == magic]
 
 
+def _epoch_seconds(ts: pd.Timestamp) -> float:
+    """Retour a l'epoch brut d'un Timestamp naive construit depuis MT5.
+
+    fetch_history() et current_server_time() gardent volontairement le temps
+    serveur du broker sans fuseau (voir data.py). `ts.value` est le nombre de
+    nanosecondes depuis l'epoch sans aucune interpretation de fuseau : on
+    retrouve donc exactement l'entier renvoye par MT5, c'est-a-dire la meme
+    echelle que `position.time`. Passer par .timestamp() marcherait aussi mais
+    supposerait implicitement que le naive est de l'UTC.
+    """
+    return ts.value / 1e9
+
+
+def normalize_price(symbol_info, price: float) -> float:
+    """Aligne un prix sur le pas de cotation puis sur les digits du symbole.
+
+    MT5 n'arrondit pas les SL/TP tout seul : un prix a 12 decimales issu d'un
+    calcul flottant (0.786 * longueur de jambe, sl_cap_atr * ATR...) peut etre
+    refuse par le broker en TRADE_RETCODE_INVALID_STOPS (10016). Le journal
+    live en portait 85 sur 192 signaux.
+    """
+    step = symbol_info.trade_tick_size or symbol_info.point
+    if step and step > 0:
+        price = round(price / step) * step
+    return round(price, symbol_info.digits)
+
+
+def spread_ratio(tick, risk: float) -> float:
+    """Spread courant rapporte au risque du trade (fraction de R)."""
+    if risk <= 0:
+        return float("inf")
+    return (tick.ask - tick.bid) / risk
+
+
 def normalize_volume(step: float, vol_min: float, vol_max: float, raw_volume: float) -> float:
     """Arrondit au pas de volume du symbole et borne par volume_min/volume_max."""
     if raw_volume <= 0 or step <= 0:
@@ -209,10 +263,26 @@ def place_order(config: LiveConfig, side: int, sl: float, tp: float) -> dict:
         return {"status": "error", "reason": f"donnees MT5 indisponibles : {mt5.last_error()}"}
 
     price = tick.ask if side == 1 else tick.bid
+    sl, tp = normalize_price(info, sl), normalize_price(info, tp)
+
+    # Le SL doit rester du bon cote du prix REEL d'execution, qui n'est plus
+    # celui de la cloture de bougie ayant genere le signal.
+    if (side == 1 and not (sl < price < tp)) or (side == -1 and not (tp < price < sl)):
+        return {"status": "rejected",
+                "reason": f"prix sorti de l'intervalle SL/TP depuis la cloture "
+                          f"(price={price} sl={sl} tp={tp})"}
+
+    risk = abs(price - sl)
+    ratio = spread_ratio(tick, risk)
+    if ratio > config.max_spread_ratio:
+        return {"status": "rejected",
+                "reason": f"spread {tick.ask - tick.bid:.2f} = {ratio:.1%} du risque "
+                          f"(max {config.max_spread_ratio:.1%})"}
+
     if not validate_stops(info, price, sl, tp):
         return {"status": "rejected", "reason": "distance SL/TP < SYMBOL_TRADE_STOPS_LEVEL"}
 
-    volume = compute_lot_size(info, account.balance, config.risk_pct, abs(price - sl))
+    volume = compute_lot_size(info, account.balance, config.risk_pct, risk)
     if volume <= 0:
         return {"status": "rejected", "reason": "volume calcule nul (SL trop proche ou solde insuffisant)"}
 
@@ -234,8 +304,70 @@ def place_order(config: LiveConfig, side: int, sl: float, tp: float) -> dict:
     if result is None:
         return {"status": "error", "reason": f"order_send a renvoye None : {mt5.last_error()}"}
     if result.retcode != mt5.TRADE_RETCODE_DONE:
+        return {"status": "rejected", "reason": f"retcode={result.retcode} ({result.comment})",
+                "sent": {"price": price, "sl": sl, "tp": tp, "volume": volume}}
+    return {"status": "filled", "ticket": result.order, "volume": volume,
+            "price": result.price, "sl": sl, "tp": tp,
+            "spread_ratio": round(ratio, 4)}
+
+
+def close_position(config: LiveConfig, position, reason: str) -> dict:
+    """Ferme une position au marche. Ne leve jamais : un refus est journalise."""
+    info = mt5.symbol_info(position.symbol)
+    tick = mt5.symbol_info_tick(position.symbol)
+    if info is None or tick is None:
+        return {"status": "error", "reason": f"donnees MT5 indisponibles : {mt5.last_error()}"}
+
+    is_buy = position.type == mt5.POSITION_TYPE_BUY
+    request = {
+        "action": mt5.TRADE_ACTION_DEAL,
+        "symbol": position.symbol,
+        "volume": position.volume,
+        "type": mt5.ORDER_TYPE_SELL if is_buy else mt5.ORDER_TYPE_BUY,
+        "position": position.ticket,
+        "price": tick.bid if is_buy else tick.ask,
+        "deviation": config.slippage_points,
+        "magic": config.magic,
+        "comment": f"goldlab-{reason}"[:31],      # MT5 tronque a 31 caracteres
+        "type_time": mt5.ORDER_TIME_GTC,
+        "type_filling": choose_filling_mode(info),
+    }
+    result = mt5.order_send(request)
+    if result is None:
+        return {"status": "error", "reason": f"order_send a renvoye None : {mt5.last_error()}"}
+    if result.retcode != mt5.TRADE_RETCODE_DONE:
         return {"status": "rejected", "reason": f"retcode={result.retcode} ({result.comment})"}
-    return {"status": "filled", "ticket": result.order, "volume": volume, "price": result.price}
+    return {"status": "closed", "ticket": position.ticket, "price": result.price}
+
+
+def enforce_time_stop(config: LiveConfig, server_now: pd.Timestamp) -> list[dict]:
+    """Ferme les positions du magic detenues depuis plus de max_hold_bars barres.
+
+    C'est l'equivalent live de la barriere temporelle du backtest
+    (max_bars de labeling.apply_triple_barrier). Sans elle, un trade dont ni
+    le SL ni le TP n'est atteint reste ouvert indefiniment : dans le journal
+    de juillet 2026, le seul ordre reellement passe est reste ouvert 47 jours
+    et a fait sauter les 106 signaux suivants via la limite max_positions=1.
+
+    L'age est calcule en temps serveur broker des deux cotes (position.time et
+    server_now viennent tous les deux de MT5), jamais depuis l'horloge locale.
+    """
+    if config.max_hold_bars <= 0:
+        return []
+
+    limit_s = config.max_hold_bars * BAR_SECONDS
+    now_s = _epoch_seconds(server_now)
+    actions = []
+    for p in magic_positions(config.symbol, config.magic):
+        age_s = now_s - p.time
+        if age_s < limit_s:
+            continue
+        res = close_position(config, p, "timestop")
+        actions.append({"ticket": p.ticket, "age_bars": round(age_s / BAR_SECONDS, 1), **res})
+        print(f"  time-stop : position {p.ticket} ouverte depuis "
+              f"{age_s / 3600:.1f} h -> {res['status']}"
+              + (f" ({res.get('reason', '')})" if res["status"] != "closed" else ""))
+    return actions
 
 
 def _load_state(path: Path) -> dict:
@@ -340,6 +472,12 @@ def log_signal(path: Path, t: pd.Timestamp, row: pd.Series, order_result: dict) 
         "entry": float(row["entry"]),
         "sl": float(row["sl"]),
         "tp": float(row["tp"]),
+        # champs de diagnostic : permettent de comparer a posteriori le
+        # risque et la volatilite reellement rencontres en live a ceux du
+        # backtest, sans rejouer la strategie.
+        "risk": float(row["risk"]),
+        "atr_entry": float(row["atr_entry"]),
+        "risk_atr": float(row["risk"] / row["atr_entry"]) if row["atr_entry"] else None,
         "order": order_result,
     }
     with path.open("a", encoding="utf-8") as f:
@@ -366,6 +504,13 @@ def run(config: LiveConfig) -> None:
         _sleep_until(target)
 
         server_now = current_server_time(config.symbol)
+
+        # Le time-stop s'applique AVANT d'envisager une entree : une position
+        # arrivee a echeance doit liberer la place pour le signal de la barre
+        # courante, sinon la limite max_positions la ferait sauter.
+        if config.live_orders:
+            enforce_time_stop(config, server_now)
+
         df = fetch_history(config.symbol, config.n_bars, server_now)
         if df.empty:
             continue
@@ -410,9 +555,25 @@ def main() -> int:
     ap.add_argument("--password", default=None)
     ap.add_argument("--server", default=None)
     ap.add_argument("--mt5-path", default=None)
-    ap.add_argument("--k", type=float, default=2.0)
-    ap.add_argument("--rr", type=float, default=2.0)
-    ap.add_argument("--fib-hi", type=float, default=0.618)
+    # --- strategie. Les defauts sont ceux retenus dans SCALPING.md, choisis
+    # sur le segment train 2022-04 -> 2024-10 et mesures ailleurs. Ils ne sont
+    # PAS les anciens defauts (k=2, rr=2, fib_hi=0.618), qui se sont reveles
+    # la plus mauvaise configuration de toute la grille sur les 4 segments.
+    ap.add_argument("--k", type=float, default=3.0)
+    ap.add_argument("--rr", type=float, default=3.0)
+    ap.add_argument("--fib-hi", type=float, default=0.786)
+    ap.add_argument("--exit-model", default="fib_cap", choices=("fib", "atr", "fib_cap"),
+                    help="placement des barrieres : 'fib' = 78.6%% de la jambe (historique), "
+                         "'atr' = sl-atr x ATR, 'fib_cap' = fib plafonne a sl-cap-atr x ATR")
+    ap.add_argument("--sl-atr", type=float, default=1.5,
+                    help="multiplicateur ATR du stop, utilise si --exit-model atr")
+    ap.add_argument("--sl-cap-atr", type=float, default=3.0,
+                    help="plafond ATR du stop Fibonacci, utilise si --exit-model fib_cap")
+    ap.add_argument("--max-hold-bars", type=int, default=32,
+                    help="time-stop : fermeture au marche apres N barres M15 "
+                         "(32 = 8 h). Doit valoir le max_bars du backtest. 0 desactive.")
+    ap.add_argument("--max-spread-ratio", type=float, default=0.08,
+                    help="entree refusee si le spread depasse cette fraction du risque")
     ap.add_argument("--live-orders", action="store_true",
                     help="passe reellement les ordres sur MT5 (defaut : paper-trading, "
                          "aucun ordre envoye)")
@@ -421,15 +582,27 @@ def main() -> int:
     ap.add_argument("--daily-loss-limit", type=float, default=-2.0,
                     help="arret des entrees si le R cumule du jour descend a ce niveau ou en-dessous")
     ap.add_argument("--deviation", type=int, default=20, help="slippage max tolere, en points")
+    ap.add_argument("--max-positions", type=int, default=1,
+                    help="positions simultanees portant le magic number")
     args = ap.parse_args()
 
     connect(login=args.login, password=args.password, server=args.server, path=args.mt5_path)
     config = LiveConfig(
         symbol=args.symbol, n_bars=args.n_bars, journal_path=args.journal,
-        strategy_kwargs={"k": args.k, "rr": args.rr, "fib_hi": args.fib_hi},
+        strategy_kwargs={"k": args.k, "rr": args.rr, "fib_hi": args.fib_hi,
+                         "exit_model": args.exit_model, "sl_atr": args.sl_atr,
+                         "sl_cap_atr": args.sl_cap_atr},
         live_orders=args.live_orders, magic=args.magic, risk_pct=args.risk_pct,
         daily_loss_limit_R=args.daily_loss_limit, slippage_points=args.deviation,
+        max_positions=args.max_positions, max_hold_bars=args.max_hold_bars,
+        max_spread_ratio=args.max_spread_ratio,
     )
+    print(f"Strategie : k={args.k} fib_hi={args.fib_hi} rr={args.rr} "
+          f"exit={args.exit_model} "
+          f"(sl_atr={args.sl_atr} sl_cap_atr={args.sl_cap_atr}) | "
+          f"time-stop={args.max_hold_bars} barres "
+          f"({args.max_hold_bars * BAR_SECONDS / 3600:.1f} h) | "
+          f"spread max={args.max_spread_ratio:.0%} du risque")
     try:
         run(config)
     except KeyboardInterrupt:
