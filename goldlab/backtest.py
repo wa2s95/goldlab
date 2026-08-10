@@ -82,6 +82,84 @@ def deflated_pvalue(R: pd.Series, n_trials: int = 1) -> dict:
     }
 
 
+def deflated_sharpe(R: pd.Series, sr_trials: np.ndarray | pd.Series | None = None,
+                    n_trials: int | None = None) -> dict:
+    """Deflated Sharpe Ratio de Bailey & Lopez de Prado (2014).
+
+    POURQUOI EN PLUS de `deflated_pvalue`. La correction de Sidak suppose les
+    essais INDEPENDANTS. Sur une grille dense — 960 configurations qui ne
+    different que d'un cran de RR ou de time-stop — c'est faux : les essais
+    sont massivement correles, ils explorent presque la meme strategie. Sidak
+    les compte comme 960 tirages independants et ecrase donc toute p-value
+    vers 1, quoi qu'on trouve. Le resultat n'est plus un test, c'est un refus
+    automatique.
+
+    Le DSR corrige ca en mesurant la DISPERSION REELLE des essais. Il estime
+    le Sharpe maximal attendu sous l'hypothese nulle « aucune config n'a
+    d'avantage » :
+
+        SR0 = sqrt(V[SR]) x [ (1-g) Z-1(1 - 1/N) + g Z-1(1 - 1/(N e)) ]
+
+    avec g la constante d'Euler-Mascheroni. Si les 960 essais donnent tous a
+    peu pres le meme Sharpe, V[SR] est petit, SR0 est petit, et le handicap
+    est leger — ce qui est correct, on n'a pas vraiment fait 960 paris. Si les
+    essais sont tres disperses, le meilleur d'entre eux est probablement une
+    chance, et le handicap devient severe.
+
+    Il corrige en prime deux biais que le t-test ignore : l'asymetrie et
+    l'epaisseur des queues de la distribution des R, qui gonflent le Sharpe
+    d'une strategie a petits gains frequents et grosses pertes rares.
+
+    `sr_trials` : les Sharpe par trade de TOUTES les configurations essayees.
+    C'est la forme correcte. `n_trials` seul est un repli degrade : faute de
+    dispersion observee on suppose V[SR] = Var(R)-implied, ce qui est une
+    hypothese, pas une mesure — le resultat est alors indicatif.
+
+    Renvoie `dsr` = probabilite que le vrai Sharpe soit > 0. On conclut a un
+    avantage si `dsr > 0.95`.
+    """
+    from scipy import stats
+
+    r = pd.Series(R).dropna().to_numpy(dtype=float)
+    T = len(r)
+    if T < 30 or r.std(ddof=1) == 0:
+        return {"dsr": np.nan, "n": T}
+
+    sr = r.mean() / r.std(ddof=1)          # Sharpe par trade, non annualise
+    skew = float(stats.skew(r))
+    kurt = float(stats.kurtosis(r, fisher=False))   # kurtosis non excedentaire
+
+    if sr_trials is not None:
+        trials = pd.Series(sr_trials).dropna().to_numpy(dtype=float)
+        N, var_sr = len(trials), float(np.var(trials, ddof=1)) if len(trials) > 1 else 0.0
+    elif n_trials is not None:
+        N, var_sr = int(n_trials), 1.0 / T   # repli : dispersion sous H0 pour T obs
+    else:
+        N, var_sr = 1, 0.0
+
+    if N > 1 and var_sr > 0:
+        gamma = 0.5772156649015329
+        z1 = stats.norm.ppf(1 - 1.0 / N)
+        z2 = stats.norm.ppf(1 - 1.0 / (N * np.e))
+        sr0 = np.sqrt(var_sr) * ((1 - gamma) * z1 + gamma * z2)
+    else:
+        sr0 = 0.0
+
+    denom = np.sqrt(max(1 - skew * sr + (kurt - 1) / 4 * sr ** 2, 1e-12))
+    dsr = float(stats.norm.cdf((sr - sr0) * np.sqrt(T - 1) / denom))
+
+    return {
+        "n": T,
+        "sharpe_par_trade": round(float(sr), 4),
+        "seuil_hasard_SR0": round(float(sr0), 4),
+        "n_essais": N,
+        "skew": round(skew, 2),
+        "kurtosis": round(kurt, 2),
+        "dsr": round(dsr, 4),
+        "significatif_5pct": bool(dsr > 0.95),
+    }
+
+
 def monte_carlo(R: pd.Series, n_sims: int = 3000, risk: float = 0.005,
                 seed: int = 0) -> dict:
     """Reechantillonnage des trades : a quoi ressemble le pire cas ?

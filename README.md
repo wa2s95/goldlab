@@ -38,11 +38,18 @@ Graphiques` → monter « Max. barres dans l'historique » puis re-télécharger
 |---|---|
 | `data.py` | chargement export MT5, générateur synthétique à régimes de volatilité |
 | `features.py` | 26 features **causales** (ATR, ADX, RSI, Hurst, z-scores, MTF, sessions) |
-| `strategy.py` | ZigZag ATR causal + signaux Fibonacci (50–61.8 %, SL 78.6 %, TP 2R) |
+| `strategy.py` | ZigZag ATR causal + signaux Fibonacci (50–61.8 %) ; 3 modèles de sortie (`fib`, `atr`, `fib_cap`) |
 | `labeling.py` | triple barrière avec coûts réels + poids d'unicité |
 | `model.py` | meta-labeler : walk-forward purgé / réentraînement glissant / incrémental |
 | `backtest.py` | equity en risque fixe, coupe-circuits, métriques, Monte Carlo, p-value dégonflée |
-| `tests/` | tests anti-look-ahead |
+| `strategies.py` | **registre de stratégies d'entrée** interchangeables (`donchian`, `meanrev`, `ma_pullback`, `fib`) au schéma commun |
+| `proba.py` | probabilité directionnelle calibrée + Brier Skill Score, fiabilité, seuil de rentabilité |
+| `research.py` | socle de recherche : résolveur vectorisé (prouvé équivalent à la référence), segments |
+| `live.py` | paper-trading / démo MT5 : time-stop, filtre de spread, garde-fous |
+| `research_scalping.py` | calibrage SL/TP train/test sur 960 configurations |
+| `research_entries.py` | comparaison des 4 familles d'entrée, 342 configurations |
+| `predict_direction.py` | rapport « données pertinentes » + « % de hausse » et ce qu'il vaut |
+| `tests/` | anti-look-ahead, modèles de sortie, équivalence du résolveur, **calibration des tests statistiques eux-mêmes** |
 
 ## Les trois choix méthodologiques qui comptent
 
@@ -97,6 +104,20 @@ la tendance, pas une inefficience exploitable.
 Le détail complet du raisonnement — y compris le désalignement d'objectif du
 meta-labeler, qui sélectionnait systématiquement les pires trades — est dans
 [RESULTATS.md](RESULTATS.md).
+
+Le recalibrage des barrières SL/TP pour un régime court, et pourquoi resserrer
+les stops dégrade l'espérance de façon monotone sur les quatre segments, est
+dans [SCALPING.md](SCALPING.md).
+
+Restait une ambiguïté : l'échec venait-il de *cette* stratégie, ou de l'actif ?
+Trois familles d'entrée structurellement différentes (suivi de tendance, retour
+à la moyenne, repli sur moyenne mobile) ont été mises en concurrence sur la même
+machinerie. **Les quatre échouent hors régime**, et un prédicteur de direction
+calibré obtient un Brier Skill Score **négatif sur les trois régimes** — il ne
+bat pas le taux de base. La question est tranchée : c'est l'actif à ce niveau de
+coûts, pas la stratégie. Détail, plus trois défauts silencieux du pipeline
+corrigés au passage, dans
+[RESULTATS_STRATEGIES.md](RESULTATS_STRATEGIES.md).
 
 Sur données synthétiques (bruit + coûts), le pipeline ne trouve aucun alpha.
 **C'est le résultat attendu et c'est la preuve qu'il ne ment pas.** Un

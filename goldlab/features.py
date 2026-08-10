@@ -78,7 +78,21 @@ def build_features(df: pd.DataFrame, htf: str = "4h") -> pd.DataFrame:
 
     # --- contexte multi-timeframe : resample puis shift, pour eviter d'utiliser
     # une bougie HTF non encore cloturee.
-    htf_close = df["close"].resample(htf).last()
+    #
+    # Le `.dropna()` est indispensable et non cosmetique. `resample()` cree une
+    # bougie pour CHAQUE intervalle du calendrier, y compris les week-ends ou
+    # l'or ne cote pas : ces bougies valent NaN. Sans le dropna, la fenetre
+    # `rolling(20)` (20 bougies de 4 h = 3,3 jours) englobe presque toujours un
+    # week-end, et un seul NaN suffit a rendre tout le resultat NaN — htf_vol
+    # etait ainsi NaN 71 % du temps et htf_slope 23 %.
+    #
+    # L'effet etait invisible parce que le pipeline remplace les NaN par 0.0
+    # (`np.nan_to_num` dans model.py) : le modele recevait « volatilite = 0 »
+    # pour « valeur manquante », sur la majorite des barres.
+    #
+    # Retirer les bougies inexistantes ne casse pas la causalite : le `.shift(1)`
+    # plus bas garantit qu'on n'utilise que la derniere bougie HTF CLOTUREE.
+    htf_close = df["close"].resample(htf).last().dropna()
     htf_slope = np.log(htf_close / htf_close.shift(6))
     htf_vol = htf_close.pct_change().rolling(20).std()
     f["htf_slope"] = htf_slope.shift(1).reindex(df.index, method="ffill")

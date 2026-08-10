@@ -32,6 +32,19 @@ un joli backtest.**
    celles du run courant) — chaque nouveau `k`, `rr`, `fib-hi`, seuil, etc.
    testé incrémente ce compteur, même si le résultat n'est pas gardé.
 
+   **Compteur au 2026-08-10 : 1339.** (21 avant le balayage SL/TP, + 960
+   configurations dans `research_scalping.py`, + 16 pour le scalping serré
+   <2h — voir `SCALPING.md` —, + 342 pour la comparaison des familles
+   d'entrée — voir `RESULTATS_STRATEGIES.md`.)
+
+   Préférer désormais `backtest.deflated_sharpe()` à `deflated_pvalue()`.
+   Šidák suppose les essais indépendants ; sur une grille dense de plusieurs
+   centaines de configurations voisines c'est faux, et la p-value est écrasée
+   vers 1 quoi qu'on trouve. Le DSR utilise la dispersion **réelle** des
+   essais (passer `sr_trials`), et corrige en prime l'asymétrie et les queues
+   épaisses. Les deux ont été calibrés empiriquement sur du bruit pur —
+   `tests/test_stats.py`.
+
 5. **Signaler les résultats négatifs.** Si une idée ne marche pas, le dire
    clairement et proposer de l'abandonner. Ne jamais ajouter de paramètres
    pour sauver une hypothèse morte. Une stratégie à espérance nulle
@@ -46,14 +59,49 @@ un joli backtest.**
 - Config dans les arguments de fonction ou un YAML, jamais en dur dans la logique.
 - Commentaires en français, code en anglais.
 
+# Pièges connus de ce jeu de données
+
+À relire avant toute nouvelle mesure — ces trois défauts ont chacun produit des
+résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.md`).
+
+1. **Le spread n'est pas comparable entre segments.** Le fichier MT5
+   2022-2026 porte une vraie colonne `spread` (~6 points médians) et elle est
+   utilisée ; les fichiers Dukascopy n'en ont pas et retombent sur
+   `--spread` (25 points par défaut). Comparer les segments sans le dire
+   revient à facturer 4 × le spread hors régime.
+
+2. **19 % des bougies Dukascopy sont plates** (`high == low`, marché fermé),
+   contre 0,02 % côté MT5. Toute cible du type « le prix monte-t-il ? »
+   doit traiter une variation nulle comme **indéfinie**, jamais comme une
+   baisse — sinon le modèle apprend à reconnaître le marché fermé et obtient
+   un excellent score sans rien prédire.
+
+3. **`np.nan_to_num` masque les features cassées.** Un NaN devient 0.0, donc
+   « volatilité nulle » est indiscernable de « valeur manquante ». Vérifier
+   `X.isna().mean()` après toute modification de `features.py`.
+
 # Ce qu'il reste à faire
 
-- [ ] Brancher les vraies données MT5 (5–10 ans de M15) et refaire tourner
-      l'analyse complète.
+- [ ] Recalculer les résultats de méta-labeling de `RESULTATS.md` : ils ont été
+      produits avec `htf_vol` NaN 71 % du temps (donc valant 0.0), défaut
+      corrigé depuis. Les résultats au niveau stratégie ne sont pas touchés.
+- [ ] Tester H1 / H4 — seule piste que les données soutiennent activement,
+      le coût/risque décroissant en √T (raisonnement de `SCALPING.md` §4).
 - [ ] Filtre calendrier macro (NFP, CPI, FOMC) : pas d'entrée dans la fenêtre.
 - [ ] Étude d'ablation feature par feature.
-- [ ] Heatmap de sensibilité des paramètres (k du ZigZag, zone Fib, RR) —
-      chercher un plateau, pas un pic.
+- [x] Tester d'autres familles d'entrée que Fibonacci → `research_entries.py`,
+      342 configs, 4 familles. **Les quatre échouent hors régime.** La question
+      « est-ce la stratégie ou est-ce l'actif ? » est tranchée : c'est l'actif,
+      à ce niveau de coûts. Voir `RESULTATS_STRATEGIES.md`.
+- [x] Probabilité directionnelle calibrée → `predict_direction.py`. Brier Skill
+      Score **négatif sur les trois régimes** : le modèle ne bat pas le taux de
+      base. Résultat négatif, à ne pas réessayer sans changer d'échelle de temps.
+- [x] Heatmap de sensibilité des paramètres (k du ZigZag, zone Fib, RR) —
+      chercher un plateau, pas un pic. → `research_scalping.py`, 960 configs.
+      Plateau trouvé côté stops larges ; la surface descend de façon monotone
+      quand le stop se resserre. Détail dans `SCALPING.md`.
 - [ ] Module d'exécution live MT5 avec reconnexion auto et logs structurés.
+      (Time-stop, normalisation des prix et filtre de spread faits ; la
+      reconnexion auto reste à écrire.)
 - [ ] Kill-switch : arrêt si le win rate glissant sur 50 trades décroche de la
       distribution attendue en backtest.
