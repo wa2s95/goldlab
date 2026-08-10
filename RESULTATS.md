@@ -56,6 +56,37 @@ Ce qui distingue ce travail d'un backtest ordinaire :
 Avec le filtre de meta-labeling en walk-forward purgé : **+0,207 R**,
 Sharpe 1,92, drawdown ramené à −9,3 %.
 
+> ### ⚠️ Correction du 2026-08-10 — ce +0,207 R est caduc
+>
+> Ce chiffre a été produit avec `htf_vol` NaN **70,9 %** du temps et
+> `htf_slope` NaN 23,3 % : `resample("4h")` fabriquait des bougies de week-end
+> vides et `rolling(20)` propageait leurs NaN. Comme `model.py` applique
+> `np.nan_to_num(nan=0.0)`, le méta-labeleur lisait « volatilité nulle » là où
+> la valeur était simplement absente. Défaut corrigé dans `features.py`
+> (voir `RESULTATS_STRATEGIES.md` §7a).
+>
+> **Recalcul à features réparées** — mêmes signaux, mêmes labels, mêmes poids,
+> même protocole ; seule change la construction des features :
+>
+> | mode | avant (cassé) | après (corrigé) | référence sans filtre |
+> |---|---|---|---|
+> | walk-forward purgé | +0,2042 | **+0,1503** | +0,1229 |
+> | réentraînement glissant | +0,1472 | **+0,1747** | +0,1196 |
+>
+> Le correctif *baisse* un mode et *monte* l'autre — c'est en soi le
+> diagnostic annoncé par le README : quand les modes d'apprentissage se
+> contredisent, le signal est trop faible pour être stable.
+>
+> **Le gain n'est pas distinguable du hasard.** En tirant AU HASARD autant de
+> trades que le filtre en conserve, on fait aussi bien ou mieux **31,7 %** du
+> temps (walk-forward) et **15,5 %** du temps (glissant). C'est la seule
+> comparaison honnête : garder moins de trades modifie déjà l'espérance
+> mécaniquement, indépendamment de toute compétence.
+>
+> Le méta-labeling n'apportait donc rien de démontrable, avant comme après.
+> La conclusion générale du document — hypothèse rejetée — en sort
+> **renforcée**, pas affaiblie.
+
 Un test de contrôle à entrées aléatoires (même sens, même risque, même RR)
 donne +0,011 R contre +0,091 R pour Fibonacci, soit un écart de z = 2,47. La
 logique Fibonacci apportait donc bien quelque chose — sur cette période.

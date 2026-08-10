@@ -88,9 +88,13 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
 
 # Ce qu'il reste à faire
 
-- [ ] Recalculer les résultats de méta-labeling de `RESULTATS.md` : ils ont été
-      produits avec `htf_vol` NaN 71 % du temps (donc valant 0.0), défaut
-      corrigé depuis. Les résultats au niveau stratégie ne sont pas touchés.
+- [x] Recalculer les résultats de méta-labeling de `RESULTATS.md` (faussés par
+      `htf_vol` NaN 71 % du temps). Fait : le +0,207 R devient +0,150 en
+      walk-forward et +0,175 en glissant, contre +0,123 sans filtre — et un
+      tirage ALÉATOIRE du même nombre de trades fait aussi bien ou mieux
+      31,7 % / 15,5 % du temps. **Le méta-labeling n'apporte rien de
+      démontrable**, ni avant ni après le correctif. Correction reportée dans
+      `RESULTATS.md`.
 - [x] Tester H1 / H4 → `research_entries.py --timeframe H4 --combine`.
       Mécanisme **confirmé** : le coût/risque est divisé par ~3,7, et
       `donchian` devient la seule famille positive (H4 TEST +0,122 R).

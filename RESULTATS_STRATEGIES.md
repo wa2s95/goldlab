@@ -174,8 +174,20 @@ le méta-labeleur recevait « volatilité = 0 » pour « valeur manquante », su
 majorité des barres. Correction dans `features.py` (`.dropna()` avant le
 rolling) : les barres exploitables passent de **29,1 % à 99,7 %**.
 
-> **Conséquence à traiter :** les résultats de méta-labeling de `RESULTATS.md`
-> ont été produits avec cette feature dégradée. Ils méritent d'être recalculés.
+> **Conséquence, désormais traitée** (2026-08-10) : les résultats de
+> méta-labeling de `RESULTATS.md` avaient été produits avec cette feature
+> dégradée. Recalcul à protocole identique, seules les features changeant :
+>
+> | mode | avant | après | référence sans filtre |
+> |---|---|---|---|
+> | walk-forward purgé | +0,2042 | +0,1503 | +0,1229 |
+> | réentraînement glissant | +0,1472 | +0,1747 | +0,1196 |
+>
+> Le correctif baisse un mode et monte l'autre — la contradiction entre modes
+> est elle-même le diagnostic. Surtout, en tirant **au hasard** autant de
+> trades que le filtre en conserve, on fait aussi bien ou mieux 31,7 % du
+> temps (walk-forward) et 15,5 % (glissant) : le méta-labeleur n'apporte rien
+> de démontrable, ni avant ni après. Correction reportée dans `RESULTATS.md`.
 > Les résultats au niveau *stratégie* ne sont pas touchés — ils n'utilisent
 > aucune feature.
 
