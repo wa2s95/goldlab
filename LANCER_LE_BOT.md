@@ -175,5 +175,5 @@ python research_scalping.py --train-end 2024-10-31
 
 # Benchmark le bot live par rapport au backtest
 python run_analysis.py --csv data/XAUUSD_M15_202204200100_202607240200.csv \
-  --k 3 --rr 3 --fib-hi 0.786 --n-trials 981
+  --k 3 --rr 3 --fib-hi 0.786 --n-trials 2635
 ```

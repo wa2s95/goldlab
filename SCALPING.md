@@ -176,7 +176,7 @@ reste accessible : `--exit-model fib --k 2 --rr 2 --fib-hi 0.618
   configuration retenue. La conclusion de `RESULTATS.md` — hypothèse rejetée,
   la stratégie captait la tendance haussière — est **inchangée**.
 - Sur 2022-2026, la configuration retenue donne t = 2,18 (p = 0,015 brut). Avec
-  les **981 configurations cumulées** désormais essayées, la p-value dégonflée
+  les **2 635 configurations cumulées** désormais essayées (compteur à jour dans `CLAUDE.md` ; 981 au moment de la rédaction), la p-value dégonflée
   de Šidák vaut **1,00**. Statistiquement, il ne reste rien.
 - Le Monte-Carlo donne un drawdown médian de −20 % et de −34 % au 95ᵉ centile,
   sur une période où l'or a doublé.
@@ -243,7 +243,7 @@ python research_scalping.py --train-end 2024-10-31 --max-hold 32
 ```
 
 ```bash
-python run_analysis.py --csv data/XAUUSD_M15_202204200100_202607240200.csv --k 3 --rr 3 --fib-hi 0.786 --n-trials 981
+python run_analysis.py --csv data/XAUUSD_M15_202204200100_202607240200.csv --k 3 --rr 3 --fib-hi 0.786 --n-trials 2635
 ```
 
 Paper-trading avec les nouveaux défauts (aucun ordre envoyé) :

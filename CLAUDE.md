@@ -106,7 +106,17 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
 - [ ] Trouver plus d'historique (années 2000) : c'est la contrainte qui bloque
       maintenant, H4 n'offre que 23 567 barres sur 13,6 ans.
 - [ ] Filtre calendrier macro (NFP, CPI, FOMC) : pas d'entrée dans la fenêtre.
-- [ ] Étude d'ablation feature par feature.
+      Seule idée de *recherche* encore ouverte, mais l'attente doit être basse :
+      il faudrait qu'elle déplace l'espérance de ~0,14 R pour changer un signe.
+- [~] ~~Étude d'ablation feature par feature.~~ **Abandonnée, et c'est un
+      résultat, pas un renoncement.** L'ablation mesure la contribution de
+      chaque feature à un modèle — encore faut-il que le modèle ait une
+      compétence à décomposer. Or les deux consommateurs de features sont
+      désormais mesurés : le prédicteur directionnel a un Brier Skill Score
+      négatif sur les trois régimes, et le méta-labeleur ne bat pas un tirage
+      aléatoire (31,7 % / 15,5 %). Ablater les entrées d'un modèle sans
+      compétence ne peut produire qu'un classement de bruit. À rouvrir
+      uniquement si un modèle montre d'abord un BSS positif.
 - [x] Tester d'autres familles d'entrée que Fibonacci → `research_entries.py`,
       342 configs, 4 familles. **Les quatre échouent hors régime.** La question
       « est-ce la stratégie ou est-ce l'actif ? » est tranchée : c'est l'actif,
@@ -120,6 +130,9 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
       quand le stop se resserre. Détail dans `SCALPING.md`.
 - [ ] Module d'exécution live MT5 avec reconnexion auto et logs structurés.
       (Time-stop, normalisation des prix et filtre de spread faits ; la
-      reconnexion auto reste à écrire.)
+      reconnexion auto reste à écrire.) **Tâche d'ingénierie, pas de
+      recherche** : elle rend le bot fiable, elle ne le rend pas rentable.
+      N'a de sens que pour continuer à paper-trader et comparer live vs
+      backtest — ce que `compare_live_backtest.py` permet déjà.
 - [ ] Kill-switch : arrêt si le win rate glissant sur 50 trades décroche de la
       distribution attendue en backtest.

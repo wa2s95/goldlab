@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Comparaison de familles de strategies d'ENTREE sur XAUUSD M15.
+"""Comparaison de familles de strategies d'ENTREE sur XAUUSD.
+
+Fonctionne en M15, H1 et H4 via --timeframe (les donnees M15 sont reagregees)
+et sur les 13,6 ans reunis via --combine.
 
 Question posee. `RESULTATS.md` rejette l'hypothese Fibonacci sur 12,3 ans.
 Restait une ambiguite : l'echec vient-il de CETTE strategie, ou l'or M15
