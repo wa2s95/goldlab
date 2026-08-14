@@ -1,4 +1,4 @@
-# Lanceur du bot XAUUSD — scalping SERRÉ, tenue < 1h (config expérimentale)
+﻿# Lanceur du bot XAUUSD — scalping SERRÉ, tenue < 1h (config expérimentale)
 #
 # ATTENTION : cette configuration a une espérance NÉGATIVE mesurée sur le
 # segment TEST (-0.0095 R) et sur les deux régimes hors échantillon

@@ -1,4 +1,4 @@
-# Lanceur du bot XAUUSD — Donchian H4, PAPER-TRADING uniquement
+﻿# Lanceur du bot XAUUSD — Donchian H4, PAPER-TRADING uniquement
 #
 # Ce script est un INSTRUMENT DE MESURE, pas une source de revenu. Il sert a
 # verifier que l'execution live reproduit le backtest — c'est precisement ce

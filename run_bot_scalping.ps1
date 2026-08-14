@@ -1,4 +1,4 @@
-# Lanceur du bot XAUUSD en mode scalping — paper-trading (aucun ordre réel)
+﻿# Lanceur du bot XAUUSD en mode scalping — paper-trading (aucun ordre réel)
 # Configuration: k=3, rr=3, fib_hi=0.786, fib_cap 3 ATR, time-stop 8h
 #
 # Usage:
