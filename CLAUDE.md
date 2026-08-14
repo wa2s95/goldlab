@@ -128,9 +128,13 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
       chercher un plateau, pas un pic. → `research_scalping.py`, 960 configs.
       Plateau trouvé côté stops larges ; la surface descend de façon monotone
       quand le stop se resserre. Détail dans `SCALPING.md`.
-- [ ] Module d'exécution live MT5 avec reconnexion auto et logs structurés.
-      (Time-stop, normalisation des prix et filtre de spread faits ; la
-      reconnexion auto reste à écrire.) **Tâche d'ingénierie, pas de
+- [x] Module d'exécution live MT5 avec reconnexion auto et logs structurés.
+      Time-stop, normalisation des prix, filtre de spread, **et désormais
+      reconnexion auto** : `run()` ne meurt plus sur une erreur d'itération,
+      elle journalise l'incident dans `<journal>.errors.jsonl`, reconnecte et
+      reprend (backoff 5 s → 1 barre). Un battement de cœur est imprimé à
+      chaque barre sans signal — sans lui, « rien depuis 3 jours » et « mort
+      depuis 3 jours » s'affichent pareil. **Tâche d'ingénierie, pas de
       recherche** : elle rend le bot fiable, elle ne le rend pas rentable.
       N'a de sens que pour continuer à paper-trader et comparer live vs
       backtest — ce que `compare_live_backtest.py` permet déjà.

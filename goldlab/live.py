@@ -30,6 +30,13 @@ demarrage ou a chaque tentative d'entree :
   - TIME-STOP : toute position du magic ouverte depuis plus de
     --max-hold-bars barres est fermee au marche.
 
+La boucle ne s'arrete pas sur une erreur d'iteration : une session MT5 perdue
+est journalisee dans `<journal>.errors.jsonl`, la connexion est rouverte, et
+la boucle reprend. Seuls Ctrl+C et le garde-fou "compte non demo" l'arretent.
+Chaque barre sans signal imprime un battement de coeur — a ~1 trade par
+semaine, un bot mort et un marche calme se ressemblent trop pour etre
+distingues autrement.
+
 Le time-stop n'est pas une option de confort : le backtest resout chaque
 trade avec une barriere temporelle (max_bars dans labeling.apply_triple_barrier).
 Sans equivalent ici, le live et le backtest ne decrivent pas la meme
@@ -82,6 +89,13 @@ class LiveConfig:
     # ne mesureraient plus la meme strategie. C'est exactement le type d'ecart
     # que compare_live_backtest.py sert a detecter.
     timeframe: str = "M15"
+
+    # Parametres de connexion, conserves pour pouvoir REOUVRIR la session apres
+    # une coupure sans intervention humaine (voir reconnect / run).
+    login: int | None = None
+    password: str | None = None
+    server: str | None = None
+    mt5_path: str | None = None
 
     live_orders: bool = False             # sans ce flag : paper-trading, aucun ordre envoye
     magic: int = 20260724
@@ -533,11 +547,127 @@ def log_signal(path: Path, t: pd.Timestamp, row: pd.Series, order_result: dict) 
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
+def reconnect(config: LiveConfig) -> None:
+    """Ferme puis rouvre la session MT5 a partir des parametres de `config`.
+
+    Une session MT5 peut mourir sans que le processus python s'en rende compte
+    autrement que par un appel qui echoue : terminal redemarre, mise a jour du
+    broker, machine en veille, perte de reseau. Rouvrir coute une seconde ;
+    ne pas le faire coutait la totalite du paper-trading restant.
+    """
+    try:
+        mt5.shutdown()
+    except Exception:                                # pragma: no cover - defensif
+        pass
+    connect(login=config.login, password=config.password,
+            server=config.server, path=config.mt5_path)
+    if config.live_orders:
+        # Le garde-fou demo n'est pas negociable : apres une reconnexion, rien
+        # ne garantit que le terminal pointe encore sur le meme compte.
+        enforce_demo_account()
+
+
+def log_incident(path: Path, when: datetime, exc: BaseException,
+                 consecutifs: int) -> None:
+    """Trace une iteration ratee dans un fichier separe du journal de signaux.
+
+    Separe, et pas dans le journal : `_load_seen_timestamps` et
+    `compare_live_backtest.py` lisent chaque ligne du journal comme un signal.
+    Un incident n'en est pas un, il n'a pas a polluer la comparaison
+    live/backtest — mais il doit laisser une trace, sinon un bot mort et un
+    marche sans signal se ressemblent exactement.
+    """
+    rec = {"timestamp": when.isoformat(), "error": f"{type(exc).__name__}: {exc}",
+           "consecutive_failures": consecutifs}
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def _retry_delay(consecutifs: int, bar_seconds: int) -> float:
+    """Attente avant nouvelle tentative : 5 s, 10 s, 20 s... plafonnee a une barre.
+
+    Inutile de marteler un terminal eteint, inutile aussi d'attendre plus
+    longtemps qu'une barre : au-dela, la boucle normale reprend la main d'
+    elle-meme a la prochaine cloture.
+    """
+    return min(5.0 * 2 ** min(consecutifs - 1, 30), float(bar_seconds))
+
+
+def run_iteration(config: LiveConfig, journal: Path, state_path: Path,
+                  seen: set) -> int:
+    """Une passe complete : time-stop, rechargement, strategie, journalisation.
+
+    Retourne le nombre de signaux nouveaux journalises. Toute erreur remonte a
+    l'appelant, qui decide de reconnecter — cette fonction ne rattrape rien
+    elle-meme pour ne jamais masquer une panne en la transformant en silence.
+    """
+    server_now = current_server_time(config.symbol)
+
+    # Le time-stop s'applique AVANT d'envisager une entree : une position
+    # arrivee a echeance doit liberer la place pour le signal de la barre
+    # courante, sinon la limite max_positions la ferait sauter.
+    if config.live_orders:
+        enforce_time_stop(config, server_now)
+
+    # On demande assez de M15 pour reconstituer n_bars barres de decision.
+    ratio = config.bar_seconds // M15_SECONDS
+    df15 = fetch_history(config.symbol, config.n_bars * ratio + 4 * ratio, server_now)
+    df = aggregate_closed(df15, config.timeframe, server_now)
+    if df.empty:
+        return 0
+
+    ev = get_strategy(config.strategy)(df, **config.strategy_kwargs)
+    if ev.empty:
+        return 0
+
+    # generate_signals() est rejoue sur toute la fenetre n_bars a chaque
+    # iteration (comme le backtest) : sans ce filtre sur df.index[-1], un
+    # journal vide ou absent au demarrage ferait passer TOUT l'historique
+    # de la fenetre pour "nouveau" et enverrait un ordre reel pour chaque
+    # signal passe en une seule rafale. Seule la bougie qui vient de se
+    # clore peut produire un signal reellement nouveau ; `seen` ne sert
+    # plus qu'a eviter un doublon si une meme cloture est retraitee.
+    last_closed = df.index[-1]
+    new = ev[(ev.index == last_closed) & (~ev.index.isin(seen))]
+    for t, row in new.iterrows():
+        order_result = {"status": "paper"}
+        if config.live_orders:
+            state = reconcile_daily_R(state_path, config.symbol, config.magic, server_now)
+            n_open = len(magic_positions(config.symbol, config.magic))
+            reason = _guard_reason(config, state, n_open)
+            order_result = (
+                {"status": "skipped", "reason": reason} if reason
+                else place_order(config, int(row["side"]), float(row["sl"]), float(row["tp"]))
+            )
+
+        log_signal(journal, t, row, order_result)
+        seen.add(t)
+        print(f"[{t}] {'long' if row['side'] == 1 else 'short'} "
+              f"entry={row['entry']:.2f} sl={row['sl']:.2f} tp={row['tp']:.2f} "
+              f"-> {order_result['status']}")
+
+    if new.empty:
+        # Battement de coeur. Sans lui, « le bot n'a rien pris depuis 3 jours »
+        # est indiscernable de « le bot est mort depuis 3 jours » — et cette
+        # configuration ne prend qu'environ un trade par semaine.
+        print(f"[{last_closed}] pas de signal "
+              f"(barre {config.timeframe} close, "
+              f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC)")
+    return len(new)
+
+
 def run(config: LiveConfig) -> None:
-    """Boucle infinie : attend chaque cloture de bougie M15, journalise chaque
+    """Boucle infinie : attend chaque cloture de bougie, journalise chaque
     signal, et — si config.live_orders — tente reellement l'ordre derriere.
+
+    La boucle ne meurt pas sur une erreur d'iteration. Une exception de
+    `run_iteration` (tick illisible, copy_rates en echec, terminal ferme)
+    signifie presque toujours une session MT5 perdue, pas une strategie
+    invalide : on journalise l'incident, on reconnecte, on reprend. Seuls
+    Ctrl+C et les garde-fous (compte non demo) arretent le bot.
     """
     journal = Path(config.journal_path)
+    incidents = journal.with_suffix(".errors.jsonl")
     seen = _load_seen_timestamps(journal)
     print(f"{len(seen)} signaux deja journalises dans {journal}")
 
@@ -548,56 +678,35 @@ def run(config: LiveConfig) -> None:
         print(f"Ordres reels ACTIFS (magic={config.magic}). "
               f"{len(existing)} position(s) existante(s) relue(s) au demarrage.")
 
+    consecutifs = 0
     while True:
-        target = (_next_bar_close(datetime.now(timezone.utc), config.bar_seconds)
-                  + timedelta(seconds=config.close_margin_s))
+        if consecutifs == 0:
+            target = (_next_bar_close(datetime.now(timezone.utc), config.bar_seconds)
+                      + timedelta(seconds=config.close_margin_s))
+        else:
+            target = (datetime.now(timezone.utc)
+                      + timedelta(seconds=_retry_delay(consecutifs, config.bar_seconds)))
         _sleep_until(target)
 
-        server_now = current_server_time(config.symbol)
-
-        # Le time-stop s'applique AVANT d'envisager une entree : une position
-        # arrivee a echeance doit liberer la place pour le signal de la barre
-        # courante, sinon la limite max_positions la ferait sauter.
-        if config.live_orders:
-            enforce_time_stop(config, server_now)
-
-        # On demande assez de M15 pour reconstituer n_bars barres de decision.
-        ratio = config.bar_seconds // M15_SECONDS
-        df15 = fetch_history(config.symbol, config.n_bars * ratio + 4 * ratio,
-                             server_now)
-        df = aggregate_closed(df15, config.timeframe, server_now)
-        if df.empty:
-            continue
-
-        ev = get_strategy(config.strategy)(df, **config.strategy_kwargs)
-        if ev.empty:
-            continue
-
-        # generate_signals() est rejoue sur toute la fenetre n_bars a chaque
-        # iteration (comme le backtest) : sans ce filtre sur df.index[-1], un
-        # journal vide ou absent au demarrage ferait passer TOUT l'historique
-        # de la fenetre pour "nouveau" et enverrait un ordre reel pour chaque
-        # signal passe en une seule rafale. Seule la bougie qui vient de se
-        # clore peut produire un signal reellement nouveau ; `seen` ne sert
-        # plus qu'a eviter un doublon si une meme cloture est retraitee.
-        last_closed = df.index[-1]
-        new = ev[(ev.index == last_closed) & (~ev.index.isin(seen))]
-        for t, row in new.iterrows():
-            order_result = {"status": "paper"}
-            if config.live_orders:
-                state = reconcile_daily_R(state_path, config.symbol, config.magic, server_now)
-                n_open = len(magic_positions(config.symbol, config.magic))
-                reason = _guard_reason(config, state, n_open)
-                order_result = (
-                    {"status": "skipped", "reason": reason} if reason
-                    else place_order(config, int(row["side"]), float(row["sl"]), float(row["tp"]))
-                )
-
-            log_signal(journal, t, row, order_result)
-            seen.add(t)
-            print(f"[{t}] {'long' if row['side'] == 1 else 'short'} "
-                  f"entry={row['entry']:.2f} sl={row['sl']:.2f} tp={row['tp']:.2f} "
-                  f"-> {order_result['status']}")
+        try:
+            run_iteration(config, journal, state_path, seen)
+            consecutifs = 0
+        except KeyboardInterrupt:
+            raise
+        except Exception as exc:
+            consecutifs += 1
+            log_incident(incidents, datetime.now(timezone.utc), exc, consecutifs)
+            attente = _retry_delay(consecutifs, config.bar_seconds)
+            print(f"  incident #{consecutifs} : {type(exc).__name__}: {exc} "
+                  f"-> reconnexion dans {attente:.0f} s ({incidents})")
+            try:
+                reconnect(config)
+            except RuntimeError as reco:
+                # Un garde-fou (compte non demo) doit arreter le bot ; une
+                # simple reconnexion ratee non — le terminal peut revenir.
+                if "demo" in str(reco):
+                    raise
+                print(f"  reconnexion echouee : {reco}")
 
 
 def build_strategy_kwargs(strategy: str, args) -> dict:
@@ -687,6 +796,8 @@ def main() -> int:
         symbol=args.symbol, n_bars=args.n_bars, journal_path=args.journal,
         strategy=args.strategy, timeframe=args.timeframe,
         strategy_kwargs=build_strategy_kwargs(args.strategy, args),
+        login=args.login, password=args.password, server=args.server,
+        mt5_path=args.mt5_path,
         live_orders=args.live_orders, magic=args.magic, risk_pct=args.risk_pct,
         daily_loss_limit_R=args.daily_loss_limit, slippage_points=args.deviation,
         max_positions=args.max_positions, max_hold_bars=args.max_hold_bars,
@@ -695,8 +806,8 @@ def main() -> int:
     print(f"Strategie : k={args.k} fib_hi={args.fib_hi} rr={args.rr} "
           f"exit={args.exit_model} "
           f"(sl_atr={args.sl_atr} sl_cap_atr={args.sl_cap_atr}) | "
-          f"time-stop={args.max_hold_bars} barres "
-          f"({args.max_hold_bars * BAR_SECONDS / 3600:.1f} h) | "
+          f"time-stop={args.max_hold_bars} barres {config.timeframe} "
+          f"({args.max_hold_bars * config.bar_seconds / 3600:.1f} h) | "
           f"spread max={args.max_spread_ratio:.0%} du risque")
     try:
         run(config)
