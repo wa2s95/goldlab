@@ -9,7 +9,7 @@ quelque chose — ce qui est plus utile, et bien plus rare.
 ## Installation
 
 ```bash
-pip install pandas numpy scipy scikit-learn lightgbm matplotlib pytest
+pip install pandas numpy scipy scikit-learn lightgbm matplotlib pytest streamlit
 ```
 
 ## Utilisation
@@ -23,7 +23,27 @@ python run_analysis.py --csv data/XAUUSD_M15.csv
 
 # 3. Tests anti-fuite (à lancer après CHAQUE modification des features)
 python -m pytest tests/ -q
+
+# 4. Dashboard de suivi du journal live (lecture seule, n'envoie aucun ordre)
+streamlit run dashboard.py
 ```
+
+### Dashboard live (`dashboard.py`)
+
+Mini application de suivi de `live_signals.jsonl`, en trois onglets :
+
+- **Vue d'ensemble** : signaux journalisés, statut d'exécution (filled /
+  paper / skipped / rejected), risque en multiples d'ATR, table des derniers
+  signaux.
+- **Risque journalier** : R cumulé du jour (lu depuis `*.state.json`) contre
+  la limite de perte journalière.
+- **Kill-switch (win rate glissant)** : résout chaque signal exécuté avec
+  `research.resolve_fast` (le même résolveur causal que le backtest, jamais
+  réimplémenté) sur un CSV historique fourni, puis compare le win rate
+  glissant sur les N derniers trades **résolus** à l'intervalle attendu sous
+  l'hypothèse backtest. C'est le critère du kill-switch listé dans
+  `CLAUDE.md` — affiché ici en suivi, pas encore branché en arrêt
+  automatique.
 
 ### Exporter les données depuis MT5
 
