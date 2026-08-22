@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>goldlab — direct</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#EDEFF3; --surface:#FFF; --surface-2:#F5F7FA;
+  --ink:#171C24; --ink-soft:#5A6472; --ink-faint:#828C9B;
+  --rule:#D3D9E2; --rule-soft:#E3E8EF;
+  --accent:#9A6A22; --accent-wash:#F3ECDD;
+  --vert:#1F6F5C; --vert-wash:#E2F0EB;
+  --orange:#A8621B; --orange-wash:#F7ECDF;
+  --rouge:#A93B31; --rouge-wash:#F8E7E4;
+  --info:#2F5F94; --info-wash:#E4ECF6;
+  --gris:#8B93A1; --gris-wash:#EAEDF1;
+}
+@media (prefers-color-scheme:dark){:root{
+  --ground:#0F131A; --surface:#161B23; --surface-2:#1C222B;
+  --ink:#E4E8EE; --ink-soft:#98A2B1; --ink-faint:#78828F;
+  --rule:#28303B; --rule-soft:#212832;
+  --accent:#D9A94E; --accent-wash:#2A2216;
+  --vert:#4FB89A; --vert-wash:#132A25;
+  --orange:#D8944A; --orange-wash:#2A2015;
+  --rouge:#E0705F; --rouge-wash:#2E1A18;
+  --info:#6C9FD8; --info-wash:#152232;
+  --gris:#6B7484; --gris-wash:#1E242D;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 80px;display:flex;flex-direction:column;gap:26px}
+h1,h2{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:0}
+h1{font-size:26px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.h2row{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+.gele{display:inline-flex;align-items:center;gap:5px;font-family:"IBM Plex Mono",monospace;
+  font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;padding:2px 8px 2px 7px;
+  border-radius:20px;border:1px dashed var(--ink-faint);color:var(--ink-soft);background:var(--surface-2)}
+.gele.perime{border-color:var(--orange);color:var(--orange);background:var(--orange-wash)}
+.mono,.v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;
+  border-bottom:2px solid var(--ink);padding-bottom:13px}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--vert);flex:none}
+.dot.stale{background:var(--orange)} .dot.dead{background:var(--rouge)}
+@media(prefers-reduced-motion:no-preference){.dot.beat{animation:b 2s ease-in-out infinite}}
+@keyframes b{0%,100%{opacity:1}50%{opacity:.35}}
+
+section{display:flex;flex-direction:column;gap:10px}
+.sub{color:var(--ink-faint);font-size:12.5px;margin:-4px 0 2px}
+
+/* ---- verdict ---- */
+.verdict{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:18px 22px;
+  border-radius:4px;border:1px solid var(--rule);background:var(--surface);border-left-width:5px}
+.verdict.vert{border-left-color:var(--vert);background:var(--vert-wash)}
+.verdict.orange{border-left-color:var(--orange);background:var(--orange-wash)}
+.verdict.rouge{border-left-color:var(--rouge);background:var(--rouge-wash)}
+.pastille{width:44px;height:44px;border-radius:50%;flex:none;border:3px solid var(--surface);
+  box-shadow:0 0 0 1px var(--rule)}
+.pastille.vert{background:var(--vert)} .pastille.orange{background:var(--orange)}
+.pastille.rouge{background:var(--rouge)}
+.verdict .txt{flex:1;min-width:220px}
+.verdict b{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:19px;display:block}
+.verdict span{font-size:13.5px;color:var(--ink-soft)}
+
+/* ---- feux ---- */
+.feux{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:3px;
+  overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(268px,1fr))}
+.f{background:var(--surface);padding:12px 14px;display:flex;gap:11px;align-items:flex-start}
+.led{width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px;box-shadow:0 0 0 3px var(--gris-wash)}
+.led.vert{background:var(--vert);box-shadow:0 0 0 3px var(--vert-wash)}
+.led.orange{background:var(--orange);box-shadow:0 0 0 3px var(--orange-wash)}
+.led.rouge{background:var(--rouge);box-shadow:0 0 0 3px var(--rouge-wash)}
+.led.gris{background:var(--gris)}
+.f .c{min-width:0;display:flex;flex-direction:column;gap:1px}
+.f .lb{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:13.5px;
+  display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.f .val{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink)}
+.f .cr{font-size:11.5px;color:var(--ink-faint);line-height:1.4}
+.f .src{font-size:10.5px;color:var(--ink-faint);font-family:"IBM Plex Mono",monospace;opacity:.8}
+.blq{font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;background:var(--gris-wash);
+  color:var(--ink-faint);padding:1px 5px;border-radius:2px;font-family:"IBM Plex Sans Condensed",sans-serif}
+
+.grid{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:3px;
+  overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.cell{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:1px}
+.cell small{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint);
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600}
+.cell .v{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.cell i{font-style:normal;font-size:11.5px;color:var(--ink-soft)}
+.cell.mute .v,.cell.mute small{color:var(--ink-faint)}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:16px 18px;
+  display:flex;flex-direction:column;gap:10px}
+.tag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:11px;padding:2px 7px;border-radius:2px}
+.t-vert{background:var(--vert-wash);color:var(--vert)} .t-rouge{background:var(--rouge-wash);color:var(--rouge)}
+.t-orange{background:var(--orange-wash);color:var(--orange)} .t-info{background:var(--info-wash);color:var(--info)}
+.t-gris{background:var(--gris-wash);color:var(--gris)} .t-acc{background:var(--accent-wash);color:var(--accent)}
+.pos{color:var(--vert)} .neg{color:var(--rouge)}
+
+.echelle{position:relative;height:74px;margin:6px 0 2px;border-left:1px solid var(--rule)}
+.bande{position:absolute;left:0;right:0;background:var(--accent-wash);border-top:1px dashed var(--accent);
+  border-bottom:1px dashed var(--accent)}
+.niv{position:absolute;left:0;right:0;border-top:1px solid var(--rule);font-size:10.5px;
+  color:var(--ink-faint);font-family:"IBM Plex Mono",monospace;padding-left:8px}
+.niv b{color:var(--ink-soft);font-weight:500}
+.prix{position:absolute;left:0;right:0;border-top:2px solid var(--ink);z-index:3}
+.prix span{position:absolute;right:0;top:-9px;background:var(--ink);color:var(--surface);
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:1px 6px;border-radius:2px}
+
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-family:"IBM Plex Sans Condensed",sans-serif;font-size:10.5px;font-weight:600;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft);padding:7px 10px;
+  border-bottom:1px solid var(--rule)}
+td{padding:7px 10px;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+td.n{text-align:right;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+.scroll{overflow-x:auto}
+.vide{color:var(--ink-faint);font-size:13px;padding:4px 0}
+.err{border-left:3px solid var(--rouge);background:var(--rouge-wash);color:var(--rouge);
+  padding:10px 14px;border-radius:0 3px 3px 0;font-family:"IBM Plex Mono",monospace;font-size:12px}
+.an{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;background:var(--surface);
+  border-bottom:1px solid var(--rule-soft)}
+.an:last-child{border-bottom:none}
+.an .c{min-width:0}
+.an q{font-weight:500;quotes:none;display:block}
+.an .rep{font-size:13px;color:var(--ink);margin-top:1px}
+.an .det{font-size:11.5px;color:var(--ink-faint);line-height:1.45;margin-top:3px}
+.liste{border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+footer{color:var(--ink-faint);font-size:11.5px;border-top:1px solid var(--rule);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>goldlab — direct</h1>
+      <div style="color:var(--ink-soft);font-size:12.5px">XAUUSD M15 · lecture seule, aucun ordre envoyé</div>
+    </div>
+    <div class="live"><span class="dot beat" id="dot"></span><span id="etat">connexion…</span></div>
+  </header>
+
+  <div id="erreurs"></div>
+  <div id="verdict"></div>
+
+  <section>
+    <h2>Feux d'exécution</h2>
+    <p class="sub">Un feu par condition que le bot exige, avec son seuil chiffré et sa source.
+      Vert = la condition est remplie, pas « ce trade sera gagnant ».
+      <b>bloquant</b> = tant qu'il est rouge, aucun ordre ne peut partir.</p>
+    <div class="feux" id="feux"></div>
+  </section>
+
+  <section>
+    <div class="h2row"><h2>Le feu de fond</h2><span class="gele" id="gele-fond"></span></div>
+    <p class="sub">Ceci n'est PAS recalculé à chaque rafraîchissement — contrairement au marché,
+      au setup et aux positions ci-dessous, qui le sont toutes les 5 s.</p>
+    <div class="card" id="fond"></div>
+  </section>
+
+  <section>
+    <h2>Marché</h2>
+    <div class="grid" id="marche"></div>
+  </section>
+
+  <section>
+    <h2>Le setup que le bot surveille</h2>
+    <div class="card" id="setup"></div>
+  </section>
+
+  <section>
+    <h2>Dernière barre close — tous les champs reçus</h2>
+    <div class="grid" id="champs"></div>
+  </section>
+
+  <section>
+    <h2>Calculé mais jamais lu par la décision</h2>
+    <p class="sub">Ces indicateurs existent et sont calculables. La stratégie de production
+      ne les appelle pas. Les afficher évite de croire qu'ils décident quelque chose.</p>
+    <div class="card"><div class="scroll" id="inutilises"></div></div>
+  </section>
+
+  <section>
+    <h2>Spécification du symbole</h2>
+    <div class="grid" id="symbole"></div>
+  </section>
+
+  <section>
+    <h2>Positions du bot <span style="font-weight:400;text-transform:none;letter-spacing:0">(magic 20260724)</span></h2>
+    <div class="card"><div class="scroll" id="positions"></div></div>
+  </section>
+
+  <section>
+    <h2>Journal des signaux</h2>
+    <div class="card" id="journal"></div>
+  </section>
+
+  <section>
+    <div class="h2row"><h2>Toutes les analyses menées</h2><span class="gele" id="gele-analyses"></span></div>
+    <p class="sub">Résultats mesurés, figés depuis l'audit — pas recalculés à chaque page.
+      Relancer une étude qui change un de ces chiffres n'apparaît ici qu'après une mise à jour
+      manuelle de la liste. Quatre verts sur dix — c'est le résultat normal d'un protocole qui
+      fonctionne.</p>
+    <div class="liste" id="analyses"></div>
+  </section>
+
+  <footer id="pied"></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = (v, d = 2) => v === null || v === undefined ? "—" : Number(v).toFixed(d);
+const esc = s => String(s ?? "").replace(/[<>&]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]));
+const cell = (l, v, n, cls) => `<div class="cell ${cls || ""}"><small>${l}</small>
+  <span class="v">${v}</span>${n ? `<i>${n}</i>` : ""}</div>`;
+
+function rendreVerdict(d) {
+  const v = d.verdict;
+  if (!v) { $("verdict").innerHTML = ""; return; }
+  const titre = {vert: "Conditions d'exécution réunies",
+                 orange: "Rien ne bloque, mais le setup n'est pas prêt",
+                 rouge: "Une entrée est impossible en ce moment"}[v.etat];
+  const liste = v.bloquants.length
+    ? `<div style="margin-top:6px;font-size:12.5px;color:var(--ink-soft)">Bloque : ${
+        v.bloquants.map(x => `<span class="tag t-rouge">${esc(x)}</span>`).join(" ")}</div>` : "";
+  $("verdict").innerHTML = `<div class="verdict ${v.etat}">
+      <span class="pastille ${v.etat}"></span>
+      <div class="txt"><b>${titre}</b><span>${esc(v.motif)}</span>${liste}</div>
+    </div>`;
+}
+
+function rendreFeux(d) {
+  const F = d.feux || [];
+  if (!F.length) { $("feux").innerHTML = `<div class="f"><div class="c">Aucun feu calculé.</div></div>`; return; }
+  $("feux").innerHTML = F.map(f => `<div class="f">
+      <span class="led ${f.etat}"></span>
+      <div class="c">
+        <span class="lb">${esc(f.libelle)}${f.bloquant ? `<span class="blq">bloquant</span>` : ""}</span>
+        <span class="val">${esc(f.valeur)}</span>
+        <span class="cr">${esc(f.critere)}</span>
+        <span class="src">${esc(f.source)}</span>
+      </div></div>`).join("");
+}
+
+function rendreFond() {
+  $("fond").innerHTML = `<div class="f" style="padding:0">
+      <span class="led rouge"></span>
+      <div class="c">
+        <span class="lb">Avantage démontrable de la stratégie<span class="blq">ne change jamais</span></span>
+        <span class="val">Deflated Sharpe cumulé 0,041 — il en faut 0,95</span>
+        <span class="cr">2 661 configurations essayées sur 13,6 ans. Même la configuration de
+          référence échoue à la correction du data-snooping. Aucun feu vert de cette page ne
+          dit qu'un trade sera gagnant : ils disent que les conditions d'exécution du bot sont
+          remplies. Ce feu-ci dit ce que valent ces conditions.</span>
+        <span class="src">ENTREE_ZONE.md §7 · RESULTATS_STRATEGIES.md</span>
+      </div></div>`;
+}
+
+function rendreMarche(d) {
+  const m = d.marche, c = d.compte, b = d.barres;
+  if (!m) { $("marche").innerHTML = cell("Marché", "indisponible"); return; }
+  $("marche").innerHTML = [
+    cell("Prix (bid)", num(m.bid), `ask ${num(m.ask)}`),
+    cell("Spread", `${num(m.spread_pts, 0)} pts`, "filtre à 8 % du risque"),
+    cell("Marché", m.ouvert ? `<span class="tag t-vert">ouvert</span>`
+                            : `<span class="tag t-gris">fermé</span>`,
+         `dernier tick il y a ${m.age_tick_s} s`),
+    cell("Heure serveur", `<span style="font-size:15px">${esc(m.heure_serveur)}</span>`, m.fuseau),
+    cell("Dernière barre close", `<span style="font-size:15px">${esc(b ? b.derniere_close : "—")}</span>`,
+         b ? `fermée à ${esc(b.fermee_a)} · retard ${b.retard_s} s` : ""),
+    cell("Compte", c ? (c.demo ? `<span class="tag t-vert">démo</span>`
+                               : `<span class="tag t-rouge">RÉEL</span>`) : "—",
+         c ? `${c.login} · ${num(c.solde)} ${c.devise}` : ""),
+  ].join("");
+}
+
+function rendreSetup(d) {
+  const s = d.setup;
+  if (!s) { $("setup").innerHTML = `<div class="vide">Aucune donnée.</div>`; return; }
+  if (!s.sens) { $("setup").innerHTML = `<div class="vide">${esc(s.motif)}</div>`; return; }
+  const badge = s.invalide ? `<span class="tag t-rouge">invalidé</span>`
+    : s.prix_dans_zone ? `<span class="tag t-acc">prix DANS la zone</span>`
+    : s.zone_touchee ? `<span class="tag t-orange">zone touchée</span>`
+    : `<span class="tag t-info">en attente</span>`;
+  const sens = s.sens === "achat" ? `<span class="tag t-vert">achat recherché</span>`
+                                  : `<span class="tag t-rouge">vente recherchée</span>`;
+  const p1 = s.pivot_impulsion, stop = s.stop, prix = s.prix;
+  const lo = Math.min(p1, stop), hi = Math.max(p1, stop), etendue = hi - lo || 1;
+  const y = v => `${(1 - (v - lo) / etendue) * 100}%`;
+  const hb = Math.max(s.niveau_50, s.niveau_786), bs = Math.min(s.niveau_50, s.niveau_786);
+
+  $("setup").innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${sens}${badge}
+      <span style="color:var(--ink-soft);font-size:13px">${esc(s.motif)}</span></div>
+    <div class="echelle">
+      <div class="bande" style="top:${y(hb)};height:calc(${y(bs)} - ${y(hb)})"></div>
+      <div class="niv" style="top:${y(p1)}"><b>impulsion</b> ${num(p1)}</div>
+      <div class="niv" style="top:${y(s.niveau_50)}"><b>50 %</b> ${num(s.niveau_50)}</div>
+      <div class="niv" style="top:${y(s.niveau_786)}"><b>78,6 % · invalidation</b> ${num(s.niveau_786)}</div>
+      <div class="prix" style="top:${y(Math.min(Math.max(prix, lo), hi))}"><span>${num(prix)}</span></div>
+    </div>
+    <div class="grid" style="margin-top:4px">
+      ${cell("Jambe d'impulsion", num(s.jambe), `${num(s.jambe_atr)} × ATR — minimum 3,0`)}
+      ${cell("Fenêtre restante", s.barres_restantes > 0 ? `${s.barres_restantes} barres` : "expirée",
+             `${num(s.barres_restantes * 15 / 60, 1)} h · ${s.barres_ecoulees} écoulées`)}
+      ${cell("Risque projeté", num(s.risque_projete),
+             s.risque_projete ? `${num(s.risque_atr)} × ATR · TP ${num(s.tp_projete)} (3 R)` : "")}
+      ${cell("Pivots dans la fenêtre", s.n_pivots, `impulsion vue le ${esc(String(s.t_impulsion).slice(0, 16))}`)}
+      ${cell("ATR(14)", num(s.atr), "seuil ZigZag, jambe minimale, plafond de stop")}
+      ${cell("Fenêtre macro", d.macro && d.macro.bloque
+             ? `<span class="tag t-orange">${esc(d.macro.annonce)}</span>`
+             : `<span class="tag t-vert">libre</span>`, "veto sur l'ordre, pas sur le signal")}
+    </div>`;
+}
+
+function rendreChamps(d) {
+  const c = d.champs;
+  if (!c) { $("champs").innerHTML = cell("Barre", "indisponible"); return; }
+  $("champs").innerHTML = [
+    cell("Open", num(c.open), "sens de la bougie de confirmation"),
+    cell("High", num(c.high), "ZigZag, contact de zone"),
+    cell("Low", num(c.low), "ZigZag, contact de zone, invalidation"),
+    cell("Close", num(c.close), "prix d'entrée du signal"),
+    cell("Sens", c.sens, `corps ${num(c.corps)} · amplitude ${num(c.amplitude)}`),
+    cell("Amplitude médiane", num(c.amplitude_mediane), "sur la fenêtre chargée"),
+    cell("ATR(14)", num(c.atr14), `médiane fenêtre ${num(c.atr_median_fenetre)}`),
+    cell("Volume (tick)", num(c.volume, 0), "jamais lu par la décision", "mute"),
+    cell("Spread de barre", num(c.spread_barre, 0) + " pts",
+         `médiane fenêtre ${num(c.spread_median_fenetre, 0)} pts — coût du backtest`, "mute"),
+  ].join("");
+}
+
+function rendreInutilises(d) {
+  const L = d.non_utilises || [];
+  if (!L.length) { $("inutilises").innerHTML = `<div class="vide">—</div>`; return; }
+  $("inutilises").innerHTML = `<table><thead><tr>
+      <th></th><th>Indicateur</th><th class="n">Valeur</th><th>Pourquoi il n'entre pas dans la décision</th>
+    </tr></thead><tbody>${L.map(x => `<tr>
+      <td style="width:20px"><span class="led gris" style="margin-top:3px"></span></td>
+      <td class="mono">${esc(x.nom)}</td><td class="n">${num(x.valeur)}</td>
+      <td style="color:var(--ink-soft)">${esc(x.usage)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function rendreSymbole(d) {
+  const s = d.symbole;
+  if (!s) { $("symbole").innerHTML = cell("Symbole", "indisponible"); return; }
+  $("symbole").innerHTML = [
+    cell("Digits", s.digits, "arrondi des SL / TP"),
+    cell("Point", num(s.point, 5), `tick size ${num(s.tick_size, 5)}`),
+    cell("Tick value", num(s.tick_value, 5), "dimensionnement du lot"),
+    cell("Pas de volume", num(s.volume_step), `min ${num(s.volume_min)} · max ${num(s.volume_max, 0)}`),
+    cell("Stops level", `${s.stops_level} pts`, "distance SL/TP minimale du broker"),
+  ].join("");
+}
+
+function rendrePositions(d) {
+  const p = d.positions || [];
+  if (!p.length) { $("positions").innerHTML = `<div class="vide">Aucune position ouverte portant le magic du bot.</div>`; return; }
+  $("positions").innerHTML = `<table><thead><tr>
+      <th>Ticket</th><th>Sens</th><th class="n">Volume</th><th class="n">Entrée</th>
+      <th class="n">SL / TP</th><th class="n">Âge</th><th class="n">P&amp;L</th><th class="n">R latent</th>
+    </tr></thead><tbody>${p.map(x => `<tr>
+      <td class="mono">${x.ticket}</td>
+      <td>${x.sens === "achat" ? '<span class="tag t-vert">achat</span>' : '<span class="tag t-rouge">vente</span>'}</td>
+      <td class="n">${num(x.volume)}</td><td class="n">${num(x.ouverture)}</td>
+      <td class="n">${num(x.sl)} / ${num(x.tp)}</td>
+      <td class="n ${x.age_barres >= x.time_stop_barres ? "neg" : ""}">${num(x.age_h, 1)} h<br>
+        <small style="color:var(--ink-faint)">${num(x.age_barres, 0)}/${x.time_stop_barres} barres</small></td>
+      <td class="n ${x.profit >= 0 ? "pos" : "neg"}">${num(x.profit)}</td>
+      <td class="n ${x.R_latent >= 0 ? "pos" : "neg"}">${num(x.R_latent)}</td>
+    </tr>`).join("")}</tbody></table>`;
+}
+
+function rendreJournal(d) {
+  const j = d.journal;
+  if (!j || !j.fichier) { $("journal").innerHTML = `<div class="vide">Aucun journal trouvé — le bot n'a encore produit aucun signal.</div>`; return; }
+  const st = Object.entries(j.statuts).map(([k, v]) =>
+    `<span class="tag ${k === "filled" ? "t-vert" : k === "paper" ? "t-info" : k === "rejected" ? "t-rouge" : "t-gris"}">${esc(k)} ${v}</span>`).join(" ");
+  const der = j.dernier;
+  $("journal").innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <span class="mono" style="font-size:12.5px">${esc(j.fichier)}</span>
+      <span style="color:var(--ink-soft)">${j.n} ${j.n > 1 ? "signaux" : "signal"}</span>${st}
+      ${j.age_jours > 1 ? `<span class="tag t-orange">journal ancien — ${num(j.age_jours, 0)} j</span>` : ""}</div>
+    ${der ? `<div class="grid">
+      ${cell("Dernier signal", esc(der.timestamp), der.side === "long" ? "achat" : "vente")}
+      ${cell("Entrée", num(der.entry), `SL ${num(der.sl)} · TP ${num(der.tp)}`)}
+      ${cell("Risque", num(der.risk), der.risk_atr ? `${num(der.risk_atr)} × ATR` : "champ absent des anciens journaux")}
+      ${cell("Issue", `<span class="tag ${der.order.status === "filled" ? "t-vert" : "t-gris"}">${esc(der.order.status)}</span>`,
+             esc(der.order.reason || ""))}
+    </div>` : `<div class="vide">Fichier présent mais vide.</div>`}
+    ${d.jour ? `<div style="color:var(--ink-soft);font-size:13px">R cumulé du jour :
+      <b class="mono ${d.jour.cum_R < 0 ? "neg" : "pos"}">${num(d.jour.cum_R)}</b>
+      — arrêt des entrées à ${num(d.jour.limite_R)} R</div>` : ""}`;
+}
+
+function rendreGele(d) {
+  const jours = d.analyses_age_jours, date = d.analyses_figees_le;
+  if (date === undefined || date === null) return;
+  const perime = jours > 30;
+  const texte = jours === 0 ? "❄ figé aujourd'hui" :
+    jours === 1 ? `❄ figé hier (${esc(date)})` : `❄ figé depuis ${jours} j (${esc(date)})`;
+  const html = `<span title="Ces chiffres ne sont pas recalculés à chaque page — ils viennent de l'audit du ${esc(date)} et ne bougent qu'après une relecture manuelle.">${texte}</span>`;
+  ["gele-fond", "gele-analyses"].forEach(id => {
+    const el = $(id);
+    if (el) { el.innerHTML = html; el.className = "gele" + (perime ? " perime" : ""); }
+  });
+}
+
+function rendreAnalyses(d) {
+  const A = d.analyses || [];
+  $("analyses").innerHTML = A.map(a => `<div class="an">
+      <span class="led ${a.etat}" style="margin-top:5px"></span>
+      <div class="c">
+        <q>${esc(a.question)}</q>
+        <div class="rep"><b>${esc(a.reponse)}</b></div>
+        <div class="det">${esc(a.detail)}</div>
+        <div class="src" style="margin-top:3px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint)">${esc(a.source)}</div>
+      </div></div>`).join("");
+}
+
+let echecs = 0;
+async function tick() {
+  try {
+    const d = await (await fetch("/api", {cache: "no-store"})).json();
+    echecs = 0;
+    $("erreurs").innerHTML = (d.erreurs || []).map(e => `<div class="err">${esc(e)}</div>`).join("");
+    rendreVerdict(d); rendreFeux(d); rendreFond(); rendreMarche(d); rendreSetup(d);
+    rendreChamps(d); rendreInutilises(d); rendreSymbole(d);
+    rendrePositions(d); rendreJournal(d); rendreAnalyses(d); rendreGele(d);
+    const vivant = d.marche && d.marche.ouvert;
+    $("dot").className = "dot beat " + (vivant ? "" : "stale");
+    $("etat").textContent = (vivant ? "marché ouvert" : "marché fermé")
+      + " · rafraîchi " + new Date().toLocaleTimeString("fr-FR");
+    $("pied").textContent = `Prochain réveil du bot : ${d.prochain_reveil_utc || "—"} UTC · `
+      + `${d.barres ? d.barres.n : 0} barres chargées depuis ${d.barres ? d.barres.debut_fenetre : "—"} · `
+      + `lecture seule, aucun ordre envoyé.`;
+  } catch (e) {
+    echecs++;
+    $("dot").className = "dot dead";
+    $("etat").textContent = `serveur injoignable (${echecs})`;
+  }
+}
+tick(); setInterval(tick, 5000);
+</script>
+</body>
+</html>
