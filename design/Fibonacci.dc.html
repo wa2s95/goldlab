@@ -28,9 +28,10 @@
     .t th { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em;
       text-transform: uppercase; color: #8A857B; font-weight: 500; text-align: left;
       padding: 0 0 8px; border-bottom: 1px solid #C9C2B3; }
-    .t td { font-size: 15px; padding: 9px 0; border-bottom: 1px solid #E3DED3; }
+    .t td { font-size: 15px; padding: 6px 0; border-bottom: 1px solid #E3DED3; }
     .t .n { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
       text-align: right; font-size: 14px; }
+    .t th + th, .t td + td { padding-left: 16px; }
     .neg { color: #2A5FA5; } .pos { color: #B0743C; }
   </style>
 </helmet>
@@ -44,7 +45,7 @@
 
   <h2>1&nbsp;&nbsp;Le signal, et ce que la couche IA lui ajoute</h2>
 
-  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 22px 0 0">
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 20px 0 0">
     <div style="border-top: 2px solid #B0743C; padding-top: 10px">
       <div class="mono" style="font-size: 11px; color: #8A857B">01</div>
       <div style="font-size: 14px; line-height: 1.35; margin-top: 5px">Tendance établie</div>
@@ -67,15 +68,15 @@
     </div>
   </div>
 
-  <p style="margin-top: 22px; max-width: 41em">
+  <p style="margin-top: 20px; max-width: 43em">
     Le modèle ne prédit pas la direction de l'or&nbsp;: il décide si un signal
     <em>déjà généré</em> mérite d'être pris. Triple barrière, coûts barre par barre,
-    walk-forward purgé avec embargo, et une file d'attente qui interdit d'apprendre
-    d'un trade avant sa clôture.
+    walk-forward purgé avec embargo, et une file d'attente qui interdit d'apprendre d'un
+    trade avant sa clôture.
   </p>
 
-  <div style="display: flex; gap: 34px; margin-top: 26px">
-    <div style="width: 340px">
+  <div style="display: flex; gap: 34px; margin-top: 22px">
+    <div style="flex: 0 0 340px">
       <div class="eyebrow" style="margin-bottom: 12px">Régime 2022–2026, sans filtre</div>
       <table class="t">
         <tbody>
@@ -113,27 +114,24 @@
         </tbody>
       </table>
       <p style="font-size: 14px; line-height: 1.5; margin-top: 12px">
-        Le correctif baisse un mode et monte l'autre&nbsp;: la contradiction est
-        elle-même le diagnostic. Surtout, en tirant <strong>au hasard</strong> autant
-        de trades que le filtre en conserve, on fait aussi bien ou mieux
-        <span class="mono">31,7&nbsp;%</span> du temps (walk-forward) et
-        <span class="mono">15,5&nbsp;%</span> (glissant).
+        Le correctif baisse un mode et monte l'autre&nbsp;: la contradiction est le diagnostic.
+        Et un tirage <strong>au hasard</strong> du même nombre de trades fait aussi bien ou mieux
+        <span class="mono">31,7&nbsp;%</span> du temps, <span class="mono">15,5&nbsp;%</span> en glissant.
       </p>
     </div>
   </div>
 
-  <div class="rule" style="margin: 32px 0 26px"></div>
+  <div class="rule" style="margin: 12px 0 8px"></div>
 
   <h2>2&nbsp;&nbsp;Le désalignement d'objectif</h2>
-  <p style="margin-top: 14px; max-width: 41em">
-    Entraîné sur <span class="mono">label = 1 si TP touché avant SL</span>, le modèle
-    apprend à maximiser le <em>taux de réussite</em>. Or les trades à petit risque en
-    dollars ont le meilleur taux de réussite et la pire espérance nette&nbsp;: le spread
-    y pèse une fraction bien plus grande du R. Les deux colonnes vont dans des
-    directions opposées.
+  <p style="margin-top: 12px; max-width: 44em">
+    Entraîné sur <span class="mono" style="font-size: 15px">label = 1 si TP touché avant SL</span>,
+    le modèle apprend à maximiser le <em>taux de réussite</em>. Or les trades à petit risque en
+    dollars ont le meilleur taux de réussite et la pire espérance nette. Les deux colonnes vont
+    dans des directions opposées.
   </p>
 
-  <table class="t" style="margin-top: 20px">
+  <table class="t" style="margin-top: 10px">
     <thead>
       <tr>
         <th style="width: 46%">Quintile de ratio risque / coût, 2013–2020</th>
@@ -158,11 +156,10 @@
     </tbody>
   </table>
 
-  <p style="margin-top: 18px; max-width: 41em">
-    Le modèle sélectionnait exactement les trades à éviter, en faisant précisément ce
-    qu'on lui avait demandé. Corriger la cible en <span class="mono">R net après
-    coûts</span> améliore réellement le filtre — mais un meilleur objectif ne crée pas
-    un avantage là où il n'y en a pas&nbsp;: hors régime, il reste sous la référence.
+  <p style="margin-top: 14px; max-width: 52em; font-size: 15px">
+    Le modèle sélectionnait exactement les trades à éviter, en faisant précisément ce qu'on lui
+    avait demandé. Corriger la cible en <span class="mono" style="font-size: 14px">R net après
+    coûts</span> améliore le filtre, sans créer d'avantage hors régime.
   </p>
 
   <div class="rule" style="margin-top: auto"></div>

@@ -28,9 +28,10 @@
     .t th { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em;
       text-transform: uppercase; color: #8A857B; font-weight: 500; text-align: left;
       padding: 0 0 8px; border-bottom: 1px solid #C9C2B3; }
-    .t td { font-size: 15px; padding: 10px 0; border-bottom: 1px solid #E3DED3; }
+    .t td { font-size: 15px; padding: 6px 0; border-bottom: 1px solid #E3DED3; }
     .t .n { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
-      text-align: right; font-size: 14px; }
+      text-align: right; font-size: 14px; white-space: nowrap; }
+    .t th + th, .t td + td { padding-left: 16px; }
     .neg { color: #2A5FA5; } .pos { color: #B0743C; }
   </style>
 </helmet>
@@ -44,13 +45,12 @@
 
   <h2>3&nbsp;&nbsp;Est-ce la stratégie, ou est-ce l'actif&nbsp;?</h2>
   <p style="margin-top: 14px; max-width: 41em">
-    Trois familles d'entrée structurellement opposées ont été ajoutées à la même
-    machinerie, choisies non pour couvrir un catalogue mais pour parier sur des choses
-    contradictoires. Si les quatre échouent de la même manière, la conclusion ne porte
-    plus sur une stratégie&nbsp;: elle porte sur l'actif et son niveau de coûts.
+    Trois familles structurellement opposées ont été ajoutées à la même machinerie. Si les
+    quatre échouent de la même manière, la conclusion ne porte plus sur une stratégie&nbsp;:
+    elle porte sur l'actif et son niveau de coûts.
   </p>
 
-  <table class="t" style="margin-top: 24px">
+  <table class="t" style="margin-top: 14px">
     <thead>
       <tr>
         <th style="width: 27%">Famille — le pari</th>
@@ -87,22 +87,20 @@
     </div>
   </div>
 
-  <div style="background: #EBE6DA; border-left: 2px solid #171512; padding: 16px 20px; margin-top: 22px">
+  <div style="background: #EBE6DA; border-left: 2px solid #171512; padding: 14px 18px; margin-top: 18px">
     <p style="font-size: 15px; line-height: 1.5">
-      <span class="mono" style="font-size: 14px">meanrev</span> est l'illustration parfaite du
-      sur-apprentissage&nbsp;: <strong>meilleure de toute la grille sur le train</strong>
-      (+0,128&nbsp;R), elle s'effondre à −0,206 sur le TEST et à −0,364 sur 2013–2020.
-      Son t-stat d'entraînement valait 1,44 — en dessous de 2, donc du bruit. Et le bruit
-      ne se rejoue pas.
+      <span class="mono" style="font-size: 14px">meanrev</span> est l'illustration parfaite du sur-apprentissage&nbsp;:
+      <strong>meilleure de toute la grille sur le train</strong> (+0,128&nbsp;R), elle s'effondre à −0,206 sur
+      le TEST. Son t-stat d'entraînement valait 1,44 — donc du bruit, et le bruit ne se rejoue pas.
     </p>
   </div>
 
-  <div class="rule" style="margin: 30px 0 24px"></div>
+  <div class="rule" style="margin: 14px 0 10px"></div>
 
-  <h2 style="font-size: 22px">Le verdict statistique&nbsp;: le seuil du hasard est plus haut que le résultat</h2>
+  <h2 style="font-size: 20px">Le verdict statistique&nbsp;: le seuil du hasard est plus haut que le résultat</h2>
 
-  <div style="display: flex; gap: 34px; margin-top: 20px">
-    <div style="width: 400px">
+  <div style="display: flex; gap: 34px; margin-top: 16px">
+    <div style="flex: 0 0 388px">
       <table class="t">
         <thead>
           <tr>
@@ -121,7 +119,7 @@
       </table>
       <p style="font-size: 14px; color: #55514A; margin-top: 12px">
         Aucune ne franchit 0,95. Le <em>Deflated Sharpe Ratio</em> utilise la dispersion
-        réelle des essais, et corrige en prime l'asymétrie et l'épaisseur des queues.
+        <em>réelle</em> des essais, et corrige l'asymétrie des queues.
       </p>
     </div>
 
@@ -135,17 +133,15 @@
     </div>
   </div>
 
-  <div class="rule" style="margin: 26px 0 22px"></div>
+  <div class="rule" style="margin: 12px 0 8px"></div>
 
-  <h2 style="font-size: 22px">Le confondant du spread, mesuré</h2>
-  <p style="margin-top: 12px; max-width: 41em; font-size: 15px">
-    Le fichier MT5 porte une colonne de spread réelle (6 points médians)&nbsp;; les
-    fichiers Dukascopy n'en ont pas et retombent sur 25 points forfaitaires. On facturait
-    donc quatre fois le spread hors régime. À coûts égaux, <strong>le signe ne change
-    pas</strong>&nbsp;:
+  <h2 style="font-size: 20px">Le confondant du spread, mesuré</h2>
+  <p style="margin-top: 10px; max-width: 50em; font-size: 15px">
+    MT5 porte une colonne de spread réelle (6 points médians), Dukascopy non&nbsp;: on facturait
+    quatre fois le spread hors régime. À coûts égaux, <strong>le signe ne change pas</strong>&nbsp;:
   </p>
 
-  <table class="t" style="margin-top: 16px">
+  <table class="t" style="margin-top: 12px">
     <thead>
       <tr>
         <th style="width: 34%">Famille, sur 2013–2020</th>

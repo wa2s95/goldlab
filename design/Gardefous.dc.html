@@ -50,7 +50,7 @@
     n'a jamais levé d'erreur. Deux fabriquaient de la performance.
   </p>
 
-  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 26px">
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 22px">
     <div class="card">
       <div class="mono" style="font-size: 11px; color: #8A857B">Défaut a</div>
       <h3>Une feature NaN 71&nbsp;% du temps, lue comme «&nbsp;volatilité nulle&nbsp;»</h3>
@@ -97,10 +97,10 @@
     </div>
   </div>
 
-  <div class="rule" style="margin: 32px 0 24px"></div>
+  <div class="rule" style="margin: 22px 0 18px"></div>
 
   <div style="display: flex; gap: 40px">
-    <div style="width: 372px">
+    <div style="flex: 0 0 330px">
       <h2 style="font-size: 22px">Le juge a été vérifié avant de juger</h2>
       <p style="font-size: 15px; margin-top: 12px">
         Calibration empirique sur du bruit pur&nbsp;: 300 répétitions, on garde la meilleure
@@ -125,33 +125,33 @@
 
     <div style="flex-grow: 1; border-left: 1px solid #D8D2C6; padding-left: 30px">
       <h2 style="font-size: 22px">Ce qui reste ouvert</h2>
-      <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 18px">
+      <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 16px">
         <div style="display: flex; gap: 12px">
           <div class="mono" style="font-size: 13px; color: #B0743C; padding-top: 2px">01</div>
           <div>
             <div style="font-size: 15px; font-weight: 600">Plus d'années, pas plus de réglages</div>
-            <p style="font-size: 14px; margin-top: 3px">En H4 il n'existe que 23 567 barres. C'est la contrainte qui bloque, et la seule qui rendrait le test concluant dans un sens ou dans l'autre.</p>
+            <p style="font-size: 14px; margin-top: 3px">En H4 il n'existe que 23 567 barres. C'est la seule chose qui rendrait le test concluant.</p>
           </div>
         </div>
         <div style="display: flex; gap: 12px">
           <div class="mono" style="font-size: 13px; color: #B0743C; padding-top: 2px">02</div>
           <div>
             <div style="font-size: 15px; font-weight: 600">Changer d'actif</div>
-            <p style="font-size: 14px; margin-top: 3px">Le rapport coût/risque est le seul levier qui ait montré un effet mesurable. Un instrument à spread relatif plus faible le teste directement.</p>
+            <p style="font-size: 14px; margin-top: 3px">Le coût/risque est le seul levier à effet mesurable&nbsp;; un spread relatif plus faible le teste directement.</p>
           </div>
         </div>
         <div style="display: flex; gap: 12px">
           <div class="mono" style="font-size: 13px; color: #B0743C; padding-top: 2px">03</div>
           <div>
             <div style="font-size: 15px; font-weight: 600">Filtre calendrier macro</div>
-            <p style="font-size: 14px; margin-top: 3px">NFP, CPI, FOMC. Seule idée de recherche encore ouverte, mais l'attente doit être basse&nbsp;: il faudrait déplacer l'espérance de 0,14&nbsp;R pour changer un signe.</p>
+            <p style="font-size: 14px; margin-top: 3px">NFP, CPI, FOMC. Attente basse&nbsp;: il faudrait déplacer l'espérance de 0,14&nbsp;R pour changer un signe.</p>
           </div>
         </div>
       </div>
-      <div style="background: #EBE6DA; border-left: 2px solid #2A5FA5; padding: 14px 16px; margin-top: 20px">
+      <div style="background: #EBE6DA; border-left: 2px solid #2A5FA5; padding: 13px 16px; margin-top: 16px">
         <p style="font-size: 14px; line-height: 1.5">
           <strong>À ne pas faire&nbsp;:</strong> ré-optimiser sur cet historique. Sa puissance
-          statistique est consommée — une configuration qui y paraîtrait meilleure serait du
+          statistique est consommée&nbsp;; une configuration qui y paraîtrait meilleure serait du
           sur-apprentissage par construction.
         </p>
       </div>
@@ -159,14 +159,14 @@
   </div>
 
   <div class="rule" style="margin-top: auto"></div>
-  <p style="font-size: 17px; line-height: 1.5; margin-top: 20px; max-width: 44em">
+  <p style="font-size: 16px; line-height: 1.5; margin-top: 12px; max-width: 50em">
     Aucun avantage exploitable n'a été trouvé, et ce travail n'en crée pas. Ce qu'il apporte&nbsp;:
     la question «&nbsp;est-ce Fibonacci ou est-ce l'or&nbsp;?&nbsp;» est tranchée. Quatre familles
-    structurellement différentes échouent de la même manière et pour la même raison. Ce n'est pas
-    un défaut de stratégie, <strong>c'est une propriété de l'actif à ce niveau de coûts.</strong>
+    différentes échouent de la même manière et pour la même raison. Ce n'est pas un défaut de
+    stratégie, <strong>c'est une propriété de l'actif à ce niveau de coûts.</strong>
   </p>
 
-  <div class="row" style="justify-content: space-between; margin-top: 20px">
+  <div class="row" style="justify-content: space-between; margin-top: 10px">
     <div class="eyebrow" style="font-size: 11px">Méthode &amp; garde-fous</div>
     <div class="eyebrow" style="font-size: 11px">tests/test_stats.py</div>
   </div>
