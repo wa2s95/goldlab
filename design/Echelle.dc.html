@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #8a5722; } a:hover { color: #6d4318; }
+    .page { width: 794px; height: 1123px; background: #F4F1EA; color: #171512;
+      font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+      padding: 54px 60px 44px; display: flex; flex-direction: column;
+      text-wrap: pretty; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+      font-variant-numeric: tabular-nums; }
+    .eyebrow { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px;
+      letter-spacing: .14em; text-transform: uppercase; color: #8A857B; }
+    .rule { height: 1px; background: #D8D2C6; }
+    .row { display: flex; align-items: center; gap: 14px; }
+    h2 { font-size: 27px; font-weight: 600; letter-spacing: -0.01em; margin: 0; line-height: 1.15; }
+    p { font-size: 16px; line-height: 1.55; color: #3A3730; margin: 0; }
+    .t { width: 100%; border-collapse: collapse; }
+    .t th { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em;
+      text-transform: uppercase; color: #8A857B; font-weight: 500; text-align: left;
+      padding: 0 0 8px; border-bottom: 1px solid #C9C2B3; }
+    .t td { font-size: 15px; padding: 8px 0; border-bottom: 1px solid #E3DED3; }
+    .t .n { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
+      text-align: right; font-size: 14px; }
+    .neg { color: #2A5FA5; } .pos { color: #B0743C; }
+    .yr { display: flex; flex-direction: column; align-items: stretch; flex-grow: 1; }
+    .yr-pos { height: 192px; display: flex; align-items: flex-end; }
+    .yr-neg { height: 70px; display: flex; align-items: flex-start; }
+    .yr-lab { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A857B;
+      text-align: center; padding-top: 7px; }
+  </style>
+</helmet>
+<div class="page">
+
+  <div class="row" style="justify-content: space-between; align-items: baseline">
+    <div class="eyebrow">goldlab · note de recherche</div>
+    <div class="eyebrow">planche 4 / 5</div>
+  </div>
+  <div class="rule" style="margin: 10px 0 30px; height: 2px; background: #171512"></div>
+
+  <h2>4&nbsp;&nbsp;Monter d'échelle&nbsp;: le mécanisme marche, l'avantage non</h2>
+  <p style="margin-top: 14px; max-width: 41em">
+    L'ATR croît en racine de T, pas le spread. Passer en H4 divise donc le rapport
+    coût/risque par près de quatre — la prédiction est exacte, et vérifiée par test.
+    C'est la seule intervention testée qui fasse passer une famille du négatif au positif.
+  </p>
+
+  <div style="display: flex; gap: 34px; margin-top: 22px">
+    <div style="width: 268px">
+      <div class="eyebrow" style="margin-bottom: 10px">Coût / risque médian</div>
+      <table class="t">
+        <tbody>
+          <tr><td class="mono" style="font-size: 14px">M15</td><td class="n">0,037</td><td class="n" style="color: #8A857B">×1,0</td></tr>
+          <tr><td class="mono" style="font-size: 14px">H1</td><td class="n">0,010</td><td class="n" style="color: #8A857B">×0,27</td></tr>
+          <tr><td class="mono" style="font-size: 14px">H4</td><td class="n">0,010</td><td class="n" style="color: #8A857B">×0,27</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="flex-grow: 1">
+      <div class="eyebrow" style="margin-bottom: 10px">13,6 ans réunis, spread uniforme de 25 points</div>
+      <table class="t">
+        <thead>
+          <tr><th>Famille</th><th class="n" style="text-align: right">H1 train</th><th class="n" style="text-align: right">H1 test</th><th class="n" style="text-align: right">H4 train</th><th class="n" style="text-align: right">H4 test</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono" style="font-size: 14px; font-weight: 600">donchian</td><td class="n pos">+0,032</td><td class="n pos">+0,028</td><td class="n pos">+0,075</td><td class="n pos">+0,122</td></tr>
+          <tr><td class="mono" style="font-size: 14px">fib</td><td class="n neg">−0,078</td><td class="n neg">−0,032</td><td class="n neg">−0,031</td><td class="n neg">−0,102</td></tr>
+          <tr><td class="mono" style="font-size: 14px">ma_pullback</td><td class="n neg">−0,085</td><td class="n neg">−0,036</td><td class="n pos">+0,004</td><td class="n neg">−0,043</td></tr>
+          <tr><td class="mono" style="font-size: 14px">meanrev</td><td class="n neg">−0,160</td><td class="n neg">−0,074</td><td class="n" style="color: #B9B2A4">—</td><td class="n neg">−0,017</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="rule" style="margin: 30px 0 22px"></div>
+
+  <div class="eyebrow">Espérance annuelle en R — <span style="text-transform: none; letter-spacing: 0">configuration <span class="mono">donchian</span> H4 retenue</span></div>
+
+  <div style="position: relative; margin-top: 22px">
+    <div style="position: absolute; left: 0; right: 0; top: 192px; height: 1px; background: #171512"></div>
+    <div style="position: absolute; top: -6px; bottom: 24px; left: 51.6%; width: 1px; background: #C9C2B3"></div>
+    <div style="position: absolute; top: -22px; left: 51.6%; margin-left: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: #8A857B">test →</div>
+    <div style="position: absolute; top: -22px; right: 48.4%; margin-right: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: #8A857B">← train</div>
+
+    <div style="display: flex; gap: 7px">
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 36px; background: #B0743C; border-radius: 3px 3px 0 0"></div></div><div class="yr-neg"></div><div class="yr-lab">2013</div></div>
+      <div class="yr"><div class="yr-pos"></div><div class="yr-neg"><div style="width: 100%; height: 59px; background: #2A5FA5; border-radius: 0 0 3px 3px"></div></div><div class="yr-lab">2014</div></div>
+      <div class="yr"><div class="yr-pos"></div><div class="yr-neg"><div style="width: 100%; height: 48px; background: #2A5FA5; border-radius: 0 0 3px 3px"></div></div><div class="yr-lab">2015</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 74px; background: #B0743C; border-radius: 3px 3px 0 0"></div></div><div class="yr-neg"></div><div class="yr-lab">2016</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 42px; background: #B0743C; border-radius: 3px 3px 0 0"></div></div><div class="yr-neg"></div><div class="yr-lab">2017</div></div>
+      <div class="yr"><div class="yr-pos"></div><div class="yr-neg"><div style="width: 100%; height: 18px; background: #2A5FA5; border-radius: 0 0 3px 3px"></div></div><div class="yr-lab">2018</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 68px; background: #B0743C; border-radius: 3px 3px 0 0"></div></div><div class="yr-neg"></div><div class="yr-lab">2019</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 92px; background: #B0743C; border-radius: 3px 3px 0 0"></div></div><div class="yr-neg"></div><div class="yr-lab">2020</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 59px; background: #B0743C; border-radius: 3px 3px 0 0"></div></div><div class="yr-neg"></div><div class="yr-lab">2021</div></div>
+      <div class="yr"><div class="yr-pos"></div><div class="yr-neg"><div style="width: 100%; height: 42px; background: #2A5FA5; border-radius: 0 0 3px 3px"></div></div><div class="yr-lab">2022</div></div>
+      <div class="yr"><div class="yr-pos"></div><div class="yr-neg"><div style="width: 100%; height: 30px; background: #2A5FA5; border-radius: 0 0 3px 3px"></div></div><div class="yr-lab">2023</div></div>
+      <div class="yr"><div class="yr-pos"></div><div class="yr-neg"><div style="width: 100%; height: 4px; background: #2A5FA5; border-radius: 0 0 3px 3px"></div></div><div class="yr-lab">2024</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 140px; background: #B0743C; border-radius: 3px 3px 0 0; position: relative"><div class="mono" style="position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 12px; color: #B0743C">+0,47</div></div></div><div class="yr-neg"></div><div class="yr-lab">2025</div></div>
+      <div class="yr"><div class="yr-pos"><div style="width: 100%; height: 190px; background: #B0743C; border-radius: 3px 3px 0 0; position: relative"><div class="mono" style="position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 12px; color: #B0743C">+0,64</div></div></div><div class="yr-neg"></div><div class="yr-lab">2026</div></div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; margin-top: 30px">
+    <div style="border-top: 2px solid #171512; padding-top: 12px">
+      <div class="mono" style="font-size: 24px; font-weight: 500">8 / 14</div>
+      <p style="font-size: 14px; margin-top: 6px">années positives — à peine mieux qu'une pièce.</p>
+    </div>
+    <div style="border-top: 2px solid #171512; padding-top: 12px">
+      <div class="mono" style="font-size: 24px; font-weight: 500">3 ans</div>
+      <p style="font-size: 14px; margin-top: 6px">négatifs consécutifs (2022–2024), en plein segment de test.</p>
+    </div>
+    <div style="border-top: 2px solid #171512; padding-top: 12px">
+      <div class="mono" style="font-size: 24px; font-weight: 500">0,000</div>
+      <p style="font-size: 14px; margin-top: 6px">DSR&nbsp;: le hasard vaut 0,41 en H4, contre 0,087 obtenu.</p>
+    </div>
+  </div>
+
+  <p style="margin-top: 24px; max-width: 41em">
+    En retirant la seule année 2025, l'espérance globale tombe de +0,088 à +0,063.
+    <span class="mono" style="font-size: 15px">donchian</span> est un suiveur de tendance, et
+    2025–2026 est une tendance haussière massive sur l'or. Un système qui perd trois ans
+    d'affilée puis se refait sur un marché exceptionnel n'est pas un avantage&nbsp;:
+    <strong>c'est une exposition longue déguisée.</strong>
+  </p>
+
+  <div class="rule" style="margin-top: auto"></div>
+  <div class="row" style="justify-content: space-between; margin-top: 12px">
+    <div class="eyebrow" style="font-size: 11px">Échelle de temps H1 / H4</div>
+    <div class="eyebrow" style="font-size: 11px">RESULTATS_STRATEGIES.md §9</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html",       "x": 0,    "y": 0, "w": 794, "h": 1123, "title": "1 — Synthèse",            "print": "fixed" },
+    { "file": "Fibonacci.dc.html",  "x": 894,  "y": 0, "w": 794, "h": 1123, "title": "2 — Fibonacci & IA",      "print": "fixed" },
+    { "file": "Familles.dc.html",   "x": 1788, "y": 0, "w": 794, "h": 1123, "title": "3 — Familles d'entrée",   "print": "fixed" },
+    { "file": "Echelle.dc.html",    "x": 2682, "y": 0, "w": 794, "h": 1123, "title": "4 — Échelle H1/H4",       "print": "fixed" },
+    { "file": "Gardefous.dc.html",  "x": 3576, "y": 0, "w": 794, "h": 1123, "title": "5 — Méthode & garde-fous", "print": "fixed" }
+  ],
+  "launch": { "view": "canvas" }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #8a5722; } a:hover { color: #6d4318; }
+    .page { width: 794px; height: 1123px; background: #F4F1EA; color: #171512;
+      font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+      padding: 54px 60px 44px; display: flex; flex-direction: column;
+      text-wrap: pretty; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+      font-variant-numeric: tabular-nums; }
+    .eyebrow { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px;
+      letter-spacing: .14em; text-transform: uppercase; color: #8A857B; }
+    .rule { height: 1px; background: #D8D2C6; }
+    .row { display: flex; align-items: center; gap: 14px; }
+    .track { position: relative; height: 20px; flex-grow: 1; }
+    .zero { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: #B9B2A4; }
+    .bar { position: absolute; top: 3px; height: 14px; }
+  </style>
+</helmet>
+<div class="page">
+
+  <div class="row" style="justify-content: space-between; align-items: baseline">
+    <div class="eyebrow">goldlab · note de recherche</div>
+    <div class="eyebrow">XAUUSD · M15 / H4 · 2013–2026</div>
+  </div>
+  <div class="rule" style="margin: 10px 0 0; height: 2px; background: #171512"></div>
+
+  <h1 style="font-size: 55px; line-height: 1.03; font-weight: 800; letter-spacing: -0.02em; margin: 34px 0 0; max-width: 11.5em">
+    La stratégie captait la tendance, pas une inefficience
+  </h1>
+
+  <p style="font-size: 18px; line-height: 1.55; color: #55514A; margin: 22px 0 0; max-width: 34em">
+    Un retracement Fibonacci sur l'or, augmenté d'une couche de <em>meta-labeling</em>,
+    affiche une espérance de <span class="mono" style="color: #B0743C">+0,098&nbsp;R</span> par trade
+    sur 2022–2026. Testé sans réoptimisation sur deux régimes antérieurs, il devient
+    négatif dans les deux. La seule période gagnante est le marché haussier.
+  </p>
+
+  <div style="display: flex; gap: 0; margin: 30px 0 0; border-top: 2px solid #171512; border-bottom: 1px solid #D8D2C6">
+    <div style="flex-grow: 1; padding: 18px 0 16px">
+      <div class="eyebrow" style="color: #8A857B">Verdict</div>
+      <div style="font-size: 34px; font-weight: 600; letter-spacing: -0.01em; margin-top: 4px">Hypothèse rejetée</div>
+    </div>
+    <div style="width: 300px; padding: 18px 0 16px 26px; border-left: 1px solid #D8D2C6; font-size: 15px; line-height: 1.5; color: #55514A">
+      Aucune des quatre familles d'entrée testées, à aucune des trois échelles de
+      temps, ne franchit le seuil du hasard une fois le balayage payé.
+    </div>
+  </div>
+
+  <div style="margin-top: 34px">
+    <div class="eyebrow">Espérance nette par trade, en R</div>
+    <div style="font-size: 15px; color: #55514A; margin: 6px 0 20px; max-width: 40em">
+      Configuration <span class="mono">k=3, RR=3, fib&nbsp;0,786</span>, choisie sur 2022–2026 puis figée.
+      Barre d'incertitude&nbsp;: intervalle de confiance à 95&nbsp;%.
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px">
+
+      <div class="row">
+        <div class="mono" style="width: 118px; font-size: 13px; color: #55514A">2013–2020</div>
+        <div class="track">
+          <div class="zero"></div>
+          <div class="bar" style="right: 50%; width: 60.6px; background: #2A5FA5; border-radius: 3px 0 0 3px"></div>
+          <div style="position: absolute; top: 9px; right: 50%; height: 2px; width: 87px; background: rgba(42,95,165,.34)"></div>
+        </div>
+        <div class="mono" style="width: 128px; text-align: right; font-size: 14px; color: #2A5FA5">−0,101 R</div>
+      </div>
+
+      <div class="row">
+        <div class="mono" style="width: 118px; font-size: 13px; color: #55514A">2021–2022</div>
+        <div class="track">
+          <div class="zero"></div>
+          <div class="bar" style="right: 50%; width: 68.4px; background: #2A5FA5; border-radius: 3px 0 0 3px"></div>
+          <div style="position: absolute; top: 9px; right: 50%; height: 2px; width: 134px; background: rgba(42,95,165,.34)"></div>
+        </div>
+        <div class="mono" style="width: 128px; text-align: right; font-size: 14px; color: #2A5FA5">−0,114 R</div>
+      </div>
+
+      <div class="row">
+        <div class="mono" style="width: 118px; font-size: 13px; color: #55514A">2022–2026</div>
+        <div class="track">
+          <div class="zero"></div>
+          <div class="bar" style="left: 50%; width: 58.8px; background: #B0743C; border-radius: 0 3px 3px 0"></div>
+          <div style="position: absolute; top: 9px; left: 50%; height: 2px; width: 100px; background: rgba(176,116,60,.34)"></div>
+        </div>
+        <div class="mono" style="width: 128px; text-align: right; font-size: 14px; color: #B0743C">+0,098 R</div>
+      </div>
+
+    </div>
+
+    <div class="row" style="margin-top: 18px; gap: 22px">
+      <div class="row" style="gap: 8px">
+        <div style="width: 11px; height: 11px; border-radius: 2px; background: #2A5FA5"></div>
+        <div style="font-size: 13px; color: #55514A">espérance négative</div>
+      </div>
+      <div class="row" style="gap: 8px">
+        <div style="width: 11px; height: 11px; border-radius: 2px; background: #B0743C"></div>
+        <div style="font-size: 13px; color: #55514A">espérance positive</div>
+      </div>
+      <div class="mono" style="font-size: 12px; color: #8A857B; margin-left: auto">échelle ±0,25 R</div>
+    </div>
+  </div>
+
+  <div class="rule" style="margin-top: auto"></div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-bottom: 1px solid #D8D2C6">
+    <div style="padding: 18px 20px 18px 0">
+      <div class="mono" style="font-size: 27px; font-weight: 500">13,6</div>
+      <div style="font-size: 13px; color: #55514A; line-height: 1.4; margin-top: 4px">années d'historique,<br>deux fournisseurs</div>
+    </div>
+    <div style="padding: 18px 20px; border-left: 1px solid #D8D2C6">
+      <div class="mono" style="font-size: 27px; font-weight: 500">330k</div>
+      <div style="font-size: 13px; color: #55514A; line-height: 1.4; margin-top: 4px">barres M15,<br>23 567 en H4</div>
+    </div>
+    <div style="padding: 18px 20px; border-left: 1px solid #D8D2C6">
+      <div class="mono" style="font-size: 27px; font-weight: 500">2 635</div>
+      <div style="font-size: 13px; color: #55514A; line-height: 1.4; margin-top: 4px">configurations essayées,<br>toutes comptées</div>
+    </div>
+    <div style="padding: 18px 0 18px 20px; border-left: 1px solid #D8D2C6">
+      <div class="mono" style="font-size: 27px; font-weight: 500">122</div>
+      <div style="font-size: 13px; color: #55514A; line-height: 1.4; margin-top: 4px">tests, dont six<br>garde-fous anti-fuite</div>
+    </div>
+  </div>
+
+  <div class="row" style="justify-content: space-between; margin-top: 14px">
+    <div class="eyebrow" style="font-size: 11px">Synthèse — planche 1 / 5</div>
+    <div class="eyebrow" style="font-size: 11px">Août 2026</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

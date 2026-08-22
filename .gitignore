@@ -8,3 +8,5 @@ __pycache__/
 *.state.json
 # Sorties regenerables par les scripts de recherche
 research_entries*.csv
+# Canvas assemble a partir de design/*.dc.html, regenerable et volumineux (~2 Mo)
+design/goldlab-note-de-recherche.html

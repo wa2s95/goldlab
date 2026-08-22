@@ -1,0 +1,177 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #8a5722; } a:hover { color: #6d4318; }
+    .page { width: 794px; height: 1123px; background: #F4F1EA; color: #171512;
+      font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+      padding: 54px 60px 44px; display: flex; flex-direction: column;
+      text-wrap: pretty; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+      font-variant-numeric: tabular-nums; }
+    .eyebrow { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px;
+      letter-spacing: .14em; text-transform: uppercase; color: #8A857B; }
+    .rule { height: 1px; background: #D8D2C6; }
+    .row { display: flex; align-items: center; gap: 14px; }
+    h2 { font-size: 27px; font-weight: 600; letter-spacing: -0.01em; margin: 0; line-height: 1.15; }
+    p { font-size: 16px; line-height: 1.55; color: #3A3730; margin: 0; }
+    .t { width: 100%; border-collapse: collapse; }
+    .t th { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em;
+      text-transform: uppercase; color: #8A857B; font-weight: 500; text-align: left;
+      padding: 0 0 8px; border-bottom: 1px solid #C9C2B3; }
+    .t td { font-size: 15px; padding: 9px 0; border-bottom: 1px solid #E3DED3; }
+    .t .n { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
+      text-align: right; font-size: 14px; }
+    .neg { color: #2A5FA5; } .pos { color: #B0743C; }
+  </style>
+</helmet>
+<div class="page">
+
+  <div class="row" style="justify-content: space-between; align-items: baseline">
+    <div class="eyebrow">goldlab · note de recherche</div>
+    <div class="eyebrow">planche 2 / 5</div>
+  </div>
+  <div class="rule" style="margin: 10px 0 30px; height: 2px; background: #171512"></div>
+
+  <h2>1&nbsp;&nbsp;Le signal, et ce que la couche IA lui ajoute</h2>
+
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 22px 0 0">
+    <div style="border-top: 2px solid #B0743C; padding-top: 10px">
+      <div class="mono" style="font-size: 11px; color: #8A857B">01</div>
+      <div style="font-size: 14px; line-height: 1.35; margin-top: 5px">Tendance établie</div>
+    </div>
+    <div style="border-top: 2px solid #B0743C; padding-top: 10px">
+      <div class="mono" style="font-size: 11px; color: #8A857B">02</div>
+      <div style="font-size: 14px; line-height: 1.35; margin-top: 5px">Impulsion, pivots ZigZag ATR causaux</div>
+    </div>
+    <div style="border-top: 2px solid #B0743C; padding-top: 10px">
+      <div class="mono" style="font-size: 11px; color: #8A857B">03</div>
+      <div style="font-size: 14px; line-height: 1.35; margin-top: 5px">Retracement en zone 50–61,8&nbsp;%</div>
+    </div>
+    <div style="border-top: 2px solid #B0743C; padding-top: 10px">
+      <div class="mono" style="font-size: 11px; color: #8A857B">04</div>
+      <div style="font-size: 14px; line-height: 1.35; margin-top: 5px">Bougie de confirmation</div>
+    </div>
+    <div style="border-top: 2px solid #B0743C; padding-top: 10px">
+      <div class="mono" style="font-size: 11px; color: #8A857B">05</div>
+      <div style="font-size: 14px; line-height: 1.35; margin-top: 5px">Stop sous le 78,6&nbsp;%, TP à 3&nbsp;R</div>
+    </div>
+  </div>
+
+  <p style="margin-top: 22px; max-width: 41em">
+    Le modèle ne prédit pas la direction de l'or&nbsp;: il décide si un signal
+    <em>déjà généré</em> mérite d'être pris. Triple barrière, coûts barre par barre,
+    walk-forward purgé avec embargo, et une file d'attente qui interdit d'apprendre
+    d'un trade avant sa clôture.
+  </p>
+
+  <div style="display: flex; gap: 34px; margin-top: 26px">
+    <div style="width: 340px">
+      <div class="eyebrow" style="margin-bottom: 12px">Régime 2022–2026, sans filtre</div>
+      <table class="t">
+        <tbody>
+          <tr><td>Signaux</td><td class="n">2 377</td></tr>
+          <tr><td>Espérance brute</td><td class="n pos">+0,091 R</td></tr>
+          <tr><td>CAGR, risque 0,5&nbsp;%</td><td class="n">+26,7 %</td></tr>
+          <tr><td>Drawdown maximal</td><td class="n">−19,3 %</td></tr>
+          <tr><td>Sharpe</td><td class="n">1,27</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: 14px; color: #55514A; margin-top: 12px">
+        Contrôle à entrées aléatoires, même sens et même risque&nbsp;:
+        <span class="mono">+0,011&nbsp;R</span>. La logique Fibonacci apportait donc
+        quelque chose — <em>sur cette période</em>.
+      </p>
+    </div>
+
+    <div style="flex-grow: 1; background: #EBE6DA; border-left: 2px solid #171512; padding: 18px 20px">
+      <div class="eyebrow" style="color: #55514A">Correction du 10 août 2026</div>
+      <div style="font-size: 17px; font-weight: 600; line-height: 1.3; margin: 6px 0 10px">
+        Le gain de meta-labeling n'est pas distinguable du hasard
+      </div>
+      <p style="font-size: 14px; line-height: 1.5">
+        <span class="mono">htf_vol</span> était NaN 70,9&nbsp;% du temps et
+        <span class="mono">np.nan_to_num</span> le transformait en «&nbsp;volatilité
+        nulle&nbsp;». Recalcul à protocole identique&nbsp;:
+      </p>
+      <table class="t" style="margin-top: 12px">
+        <thead>
+          <tr><th>Mode</th><th class="n" style="text-align: right">Avant</th><th class="n" style="text-align: right">Après</th><th class="n" style="text-align: right">Sans filtre</th></tr>
+        </thead>
+        <tbody>
+          <tr><td style="font-size: 14px">Walk-forward purgé</td><td class="n">+0,204</td><td class="n">+0,150</td><td class="n" style="color: #8A857B">+0,123</td></tr>
+          <tr><td style="font-size: 14px">Réentraînement glissant</td><td class="n">+0,147</td><td class="n">+0,175</td><td class="n" style="color: #8A857B">+0,120</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: 14px; line-height: 1.5; margin-top: 12px">
+        Le correctif baisse un mode et monte l'autre&nbsp;: la contradiction est
+        elle-même le diagnostic. Surtout, en tirant <strong>au hasard</strong> autant
+        de trades que le filtre en conserve, on fait aussi bien ou mieux
+        <span class="mono">31,7&nbsp;%</span> du temps (walk-forward) et
+        <span class="mono">15,5&nbsp;%</span> (glissant).
+      </p>
+    </div>
+  </div>
+
+  <div class="rule" style="margin: 32px 0 26px"></div>
+
+  <h2>2&nbsp;&nbsp;Le désalignement d'objectif</h2>
+  <p style="margin-top: 14px; max-width: 41em">
+    Entraîné sur <span class="mono">label = 1 si TP touché avant SL</span>, le modèle
+    apprend à maximiser le <em>taux de réussite</em>. Or les trades à petit risque en
+    dollars ont le meilleur taux de réussite et la pire espérance nette&nbsp;: le spread
+    y pèse une fraction bien plus grande du R. Les deux colonnes vont dans des
+    directions opposées.
+  </p>
+
+  <table class="t" style="margin-top: 20px">
+    <thead>
+      <tr>
+        <th style="width: 46%">Quintile de ratio risque / coût, 2013–2020</th>
+        <th class="n" style="text-align: right">Taux de TP</th>
+        <th class="n" style="text-align: right">Espérance nette</th>
+        <th style="width: 26%"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Q1 — petit risque</td><td class="n">26,2 %</td><td class="n neg">−0,217 R</td>
+        <td><div style="height: 8px; background: #2A5FA5; border-radius: 0 3px 3px 0; width: 100%"></div></td>
+      </tr>
+      <tr>
+        <td>Q3 — médian</td><td class="n">23,8 %</td><td class="n neg">−0,125 R</td>
+        <td><div style="height: 8px; background: #2A5FA5; border-radius: 0 3px 3px 0; width: 58%"></div></td>
+      </tr>
+      <tr>
+        <td>Q5 — gros risque</td><td class="n">18,5 %</td><td class="n neg">−0,017 R</td>
+        <td><div style="height: 8px; background: #2A5FA5; border-radius: 0 3px 3px 0; width: 8%"></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p style="margin-top: 18px; max-width: 41em">
+    Le modèle sélectionnait exactement les trades à éviter, en faisant précisément ce
+    qu'on lui avait demandé. Corriger la cible en <span class="mono">R net après
+    coûts</span> améliore réellement le filtre — mais un meilleur objectif ne crée pas
+    un avantage là où il n'y en a pas&nbsp;: hors régime, il reste sous la référence.
+  </p>
+
+  <div class="rule" style="margin-top: auto"></div>
+  <div class="row" style="justify-content: space-between; margin-top: 12px">
+    <div class="eyebrow" style="font-size: 11px">Fibonacci &amp; meta-labeling</div>
+    <div class="eyebrow" style="font-size: 11px">RESULTATS.md</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

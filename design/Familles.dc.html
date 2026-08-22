@@ -1,0 +1,174 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #8a5722; } a:hover { color: #6d4318; }
+    .page { width: 794px; height: 1123px; background: #F4F1EA; color: #171512;
+      font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+      padding: 54px 60px 44px; display: flex; flex-direction: column;
+      text-wrap: pretty; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+      font-variant-numeric: tabular-nums; }
+    .eyebrow { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px;
+      letter-spacing: .14em; text-transform: uppercase; color: #8A857B; }
+    .rule { height: 1px; background: #D8D2C6; }
+    .row { display: flex; align-items: center; gap: 14px; }
+    h2 { font-size: 27px; font-weight: 600; letter-spacing: -0.01em; margin: 0; line-height: 1.15; }
+    p { font-size: 16px; line-height: 1.55; color: #3A3730; margin: 0; }
+    .t { width: 100%; border-collapse: collapse; }
+    .t th { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .09em;
+      text-transform: uppercase; color: #8A857B; font-weight: 500; text-align: left;
+      padding: 0 0 8px; border-bottom: 1px solid #C9C2B3; }
+    .t td { font-size: 15px; padding: 10px 0; border-bottom: 1px solid #E3DED3; }
+    .t .n { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
+      text-align: right; font-size: 14px; }
+    .neg { color: #2A5FA5; } .pos { color: #B0743C; }
+  </style>
+</helmet>
+<div class="page">
+
+  <div class="row" style="justify-content: space-between; align-items: baseline">
+    <div class="eyebrow">goldlab · note de recherche</div>
+    <div class="eyebrow">planche 3 / 5</div>
+  </div>
+  <div class="rule" style="margin: 10px 0 30px; height: 2px; background: #171512"></div>
+
+  <h2>3&nbsp;&nbsp;Est-ce la stratégie, ou est-ce l'actif&nbsp;?</h2>
+  <p style="margin-top: 14px; max-width: 41em">
+    Trois familles d'entrée structurellement opposées ont été ajoutées à la même
+    machinerie, choisies non pour couvrir un catalogue mais pour parier sur des choses
+    contradictoires. Si les quatre échouent de la même manière, la conclusion ne porte
+    plus sur une stratégie&nbsp;: elle porte sur l'actif et son niveau de coûts.
+  </p>
+
+  <table class="t" style="margin-top: 24px">
+    <thead>
+      <tr>
+        <th style="width: 27%">Famille — le pari</th>
+        <th class="n" style="text-align: right">Train</th>
+        <th class="n" style="text-align: right">Test</th>
+        <th class="n" style="text-align: right">2013–2020</th>
+        <th class="n" style="text-align: right">2021</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="mono" style="font-size: 14px">donchian</span><br><span style="font-size: 13px; color: #8A857B">l'extension continue</span></td>
+        <td class="n neg">−0,013</td><td class="n pos">+0,084</td><td class="n neg">−0,144</td><td class="n neg">−0,220</td>
+      </tr>
+      <tr>
+        <td><span class="mono" style="font-size: 14px">fib</span><br><span style="font-size: 13px; color: #8A857B">le retracement se tient</span></td>
+        <td class="n pos">+0,074</td><td class="n pos">+0,098</td><td class="n neg">−0,137</td><td class="n neg">−0,131</td>
+      </tr>
+      <tr>
+        <td><span class="mono" style="font-size: 14px">ma_pullback</span><br><span style="font-size: 13px; color: #8A857B">le repli dans la tendance</span></td>
+        <td class="n neg">−0,067</td><td class="n neg">−0,098</td><td class="n neg">−0,297</td><td class="n neg">−0,220</td>
+      </tr>
+      <tr>
+        <td><span class="mono" style="font-size: 14px">meanrev</span><br><span style="font-size: 13px; color: #8A857B">l'écart se referme</span></td>
+        <td class="n pos">+0,128</td><td class="n neg">−0,206</td><td class="n neg">−0,364</td><td class="n neg">−0,271</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="row" style="justify-content: space-between; margin-top: 9px">
+    <div style="font-size: 13px; color: #8A857B">Espérance en R par trade. Gagnant choisi sur le TRAIN seul, puis configuration figée.</div>
+    <div class="row" style="gap: 16px">
+      <div class="row" style="gap: 7px"><div style="width: 10px; height: 10px; border-radius: 2px; background: #B0743C"></div><span style="font-size: 13px; color: #55514A">positif</span></div>
+      <div class="row" style="gap: 7px"><div style="width: 10px; height: 10px; border-radius: 2px; background: #2A5FA5"></div><span style="font-size: 13px; color: #55514A">négatif</span></div>
+    </div>
+  </div>
+
+  <div style="background: #EBE6DA; border-left: 2px solid #171512; padding: 16px 20px; margin-top: 22px">
+    <p style="font-size: 15px; line-height: 1.5">
+      <span class="mono" style="font-size: 14px">meanrev</span> est l'illustration parfaite du
+      sur-apprentissage&nbsp;: <strong>meilleure de toute la grille sur le train</strong>
+      (+0,128&nbsp;R), elle s'effondre à −0,206 sur le TEST et à −0,364 sur 2013–2020.
+      Son t-stat d'entraînement valait 1,44 — en dessous de 2, donc du bruit. Et le bruit
+      ne se rejoue pas.
+    </p>
+  </div>
+
+  <div class="rule" style="margin: 30px 0 24px"></div>
+
+  <h2 style="font-size: 22px">Le verdict statistique&nbsp;: le seuil du hasard est plus haut que le résultat</h2>
+
+  <div style="display: flex; gap: 34px; margin-top: 20px">
+    <div style="width: 400px">
+      <table class="t">
+        <thead>
+          <tr>
+            <th>Famille, sur le TEST</th>
+            <th class="n" style="text-align: right">n</th>
+            <th class="n" style="text-align: right">Sharpe / trade</th>
+            <th class="n" style="text-align: right">DSR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono" style="font-size: 14px">donchian</td><td class="n">739</td><td class="n pos">+0,052</td><td class="n">0,007</td></tr>
+          <tr><td class="mono" style="font-size: 14px">fib</td><td class="n">987</td><td class="n pos">+0,057</td><td class="n">0,004</td></tr>
+          <tr><td class="mono" style="font-size: 14px">ma_pullback</td><td class="n">1 316</td><td class="n neg">−0,060</td><td class="n">0,000</td></tr>
+          <tr><td class="mono" style="font-size: 14px">meanrev</td><td class="n">186</td><td class="n neg">−0,156</td><td class="n">0,000</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: 14px; color: #55514A; margin-top: 12px">
+        Aucune ne franchit 0,95. Le <em>Deflated Sharpe Ratio</em> utilise la dispersion
+        réelle des essais, et corrige en prime l'asymétrie et l'épaisseur des queues.
+      </p>
+    </div>
+
+    <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid #D8D2C6; padding-left: 28px">
+      <div class="eyebrow">Sharpe par trade attendu<br>par pur hasard, 342 essais</div>
+      <div class="mono" style="font-size: 58px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; margin: 12px 0 0">0,139</div>
+      <p style="font-size: 15px; line-height: 1.5; margin-top: 12px">
+        Contre <span class="mono">0,057</span> pour la meilleure famille réellement
+        obtenue. Le seuil du hasard est <strong>plus haut que le résultat</strong>.
+      </p>
+    </div>
+  </div>
+
+  <div class="rule" style="margin: 26px 0 22px"></div>
+
+  <h2 style="font-size: 22px">Le confondant du spread, mesuré</h2>
+  <p style="margin-top: 12px; max-width: 41em; font-size: 15px">
+    Le fichier MT5 porte une colonne de spread réelle (6 points médians)&nbsp;; les
+    fichiers Dukascopy n'en ont pas et retombent sur 25 points forfaitaires. On facturait
+    donc quatre fois le spread hors régime. À coûts égaux, <strong>le signe ne change
+    pas</strong>&nbsp;:
+  </p>
+
+  <table class="t" style="margin-top: 16px">
+    <thead>
+      <tr>
+        <th style="width: 34%">Famille, sur 2013–2020</th>
+        <th class="n" style="text-align: right">6 pts</th>
+        <th class="n" style="text-align: right">15 pts</th>
+        <th class="n" style="text-align: right">25 pts</th>
+        <th class="n" style="text-align: right">35 pts</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="mono" style="font-size: 14px">donchian</td><td class="n neg">−0,044</td><td class="n neg">−0,094</td><td class="n neg">−0,144</td><td class="n neg">−0,191</td></tr>
+      <tr><td class="mono" style="font-size: 14px">fib</td><td class="n neg">−0,047</td><td class="n neg">−0,091</td><td class="n neg">−0,137</td><td class="n neg">−0,180</td></tr>
+      <tr><td class="mono" style="font-size: 14px">meanrev</td><td class="n neg">−0,213</td><td class="n neg">−0,291</td><td class="n neg">−0,364</td><td class="n neg">−0,427</td></tr>
+    </tbody>
+  </table>
+
+  <div class="rule" style="margin-top: auto"></div>
+  <div class="row" style="justify-content: space-between; margin-top: 12px">
+    <div class="eyebrow" style="font-size: 11px">Quatre familles d'entrée</div>
+    <div class="eyebrow" style="font-size: 11px">RESULTATS_STRATEGIES.md</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
