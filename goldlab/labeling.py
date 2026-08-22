@@ -14,6 +14,26 @@ import numpy as np
 import pandas as pd
 
 
+def drop_unresolvable(events: pd.DataFrame, n_bars: int) -> pd.DataFrame:
+    """Ecarte les entrees posees sur la DERNIERE barre de l'historique.
+
+    Une entree au close de la derniere barre n'a aucune barre suivante : ni SL
+    ni TP ne peuvent etre atteints, et la resoudre reviendrait a la solder
+    immediatement a son propre prix d'entree, c'est-a-dire a compter un trade
+    fictif perdant du seul spread.
+
+    Ce cas n'existait pas tant que `strategy.generate_signals` s'arretait a
+    l'avant-derniere barre — mais cette borne rendait le bot live muet, la
+    seule barre candidate a chaque reveil etant justement la derniere. La
+    barre est donc desormais une barre de DECISION valide (c'est ce dont le
+    live a besoin), et c'est la RESOLUTION qui refuse de statuer sur un trade
+    dont l'avenir n'est pas encore ecrit.
+    """
+    if events.empty:
+        return events
+    return events[events["i_entry"].to_numpy().astype(int) < n_bars - 1]
+
+
 def apply_triple_barrier(df: pd.DataFrame, events: pd.DataFrame,
                          max_bars: int = 192,
                          spread_points: float = 25.0,
@@ -27,6 +47,7 @@ def apply_triple_barrier(df: pd.DataFrame, events: pd.DataFrame,
     """
     h, l = df["high"].to_numpy(), df["low"].to_numpy()
     n = len(df)
+    events = drop_unresolvable(events, n)
 
     # spread reel barre par barre si l'export MT5 le fournit, sinon hypothese fixe
     if "spread" in df.columns and df["spread"].notna().any():

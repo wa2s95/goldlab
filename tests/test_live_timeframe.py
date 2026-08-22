@@ -90,7 +90,9 @@ def test_m15_reste_inchange(df15):
 
 def _args(**kw):
     base = dict(rr=3.0, exit_model="fib_cap", sl_atr=1.0, sl_cap_atr=3.0,
-                k=3.0, fib_hi=0.786, strat_param=[])
+                k=3.0, fib_hi=0.786, strat_param=[], confirm="none",
+                confirm_strict=False, rsi_band=55.0, macd_mode="slope",
+                entry_in_zone=False)
     base.update(kw)
     return argparse.Namespace(**base)
 
@@ -125,6 +127,14 @@ def test_format_sans_egal_refuse():
 def test_fib_conserve_ses_parametres_historiques():
     kw = build_strategy_kwargs("fib", _args())
     assert kw["k"] == 3.0 and kw["fib_hi"] == 0.786
+    assert kw["confirm"] == "none", "la confirmation d'elan ne doit pas s'activer seule"
+
+
+def test_confirm_strict_devient_confirm_wait_false():
+    """Le CLI parle en 'strict', la strategie en 'attente' : l'inversion doit
+    etre faite une seule fois, ici, et pas dans deux endroits qui divergeront."""
+    assert build_strategy_kwargs("fib", _args(confirm_strict=True))["confirm_wait"] is False
+    assert build_strategy_kwargs("fib", _args(confirm_strict=False))["confirm_wait"] is True
 
 
 def test_la_strategie_choisie_produit_des_signaux(df15):

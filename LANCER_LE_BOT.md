@@ -29,6 +29,8 @@ Aucun paramètre supplémentaire, configuration scalping par défaut (32 barres 
 .\run_bot_scalping.ps1                    # paper-trading
 .\run_bot_scalping.ps1 -MaxHoldBars 16   # time-stop 4h au lieu de 8h
 .\run_bot_scalping.ps1 -LiveOrders        # ordres RÉELS (démo)
+.\run_bot_scalping.ps1 -Confirmation rsi  # second avis d'élan (non recommandé, voir MACRO.md)
+.\run_bot_scalping.ps1 -NoMacroFilter     # autoriser les entrées sur NFP/FOMC
 ```
 
 ### Option 3 : ligne de commande (maîtrise complète)
@@ -62,7 +64,8 @@ Chaque bougie clôturée, le bot affiche :
 **Statuts :**
 - `paper` — signal journalisé, ordre NON envoyé (mode défaut)
 - `filled` — ordre exécuté sur le broker
-- `skipped` — position ouverte, limite atteinte
+- `skipped` — position ouverte, limite de perte du jour, ou **fenêtre d'annonce macro**
+  (le motif est écrit en clair : `fenetre macro nfp (-30/+30 min)`)
 - `rejected` — spread trop large, SL/TP invalides, ou autre raison
 
 **Fichier journal :** `live_signals_scalp_YYYYMMDD_HHMMSS.jsonl`
@@ -94,6 +97,8 @@ Chaque ligne est un signal au format JSON :
 | `--sl-cap-atr` | 3.0 | plafond du stop Fibonacci (coupe la queue de distribution) |
 | `--daily-loss-limit` | -2.0 | arrête les entrées si le R du jour ≤ -2 R |
 | `--max-positions` | 1 | une seule position ouverte à la fois |
+| `--macro-before` / `--macro-after` | 30 / 30 | minutes bloquées autour du NFP et du FOMC (`--no-macro-filter` pour désactiver) |
+| `--confirm` | none | confirmation d'élan `rsi` / `macd` / `both`. **Mesurée : ne bat pas `none` hors échantillon** (`MACRO.md`) |
 
 Voir `python -m goldlab.live --help` pour l'intégralité.
 
@@ -123,6 +128,14 @@ cherche XAUUSD, coche la case.
 **Q : pourquoi si peu de trades ?**
 → L'or XAUUSD ne produit qu'environ 550 signaux/an à 4 h de détention. Avec le filtre
 de spread et le time-stop, 20-30 % sont ignorés.
+
+**Q : le bot n'a passé AUCUN trade de la journée, même pas un signal journalisé**
+→ Si le journal ne contient que des battements de cœur (`pas de signal`), ce n'est
+pas le marché. Vérifie d'abord que tu tournes sur une version postérieure au
+2026-08-17 : entre le 14 et le 17 août, la stratégie ne pouvait structurellement
+plus produire de signal sur la dernière barre close, la seule que le live regarde
+(`MACRO.md` §1). Le test de non-régression est
+`tests/test_strategies.py::test_signal_disponible_des_la_cloture_de_sa_barre`.
 
 **Q : comment passer à des ordres réels ?**
 → `./run_bot_scalping.ps1 -LiveOrders` ou `python -m goldlab.live ... --live-orders`.

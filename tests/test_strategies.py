@@ -80,6 +80,46 @@ def test_signaux_ne_dependent_pas_du_futur(name, df):
 
 
 @pytest.mark.parametrize("name", NAMES)
+def test_signal_disponible_des_la_cloture_de_sa_barre(name, df, events):
+    """LE test de production, symetrique du precedent.
+
+    Le test anti-fuite verifie qu'on ne voit pas TROP loin. Celui-ci verifie
+    qu'on voit ASSEZ loin : un signal date de la barre i doit exister des que
+    l'historique s'arrete a i, sans une seule barre de plus. Sinon le backtest
+    montre des trades que le live ne prendra jamais.
+
+    C'est exactement le defaut qui a rendu le bot muet : `generate_signals`
+    s'arretait a l'avant-derniere barre, alors que `live.run_iteration` ne
+    retient que les signaux dates de la DERNIERE barre close. Aucun test ne
+    regardait cette borne, aucune erreur n'etait levee — le journal
+    n'imprimait plus que des battements de coeur.
+    """
+    strat = get_strategy(name)
+    derniers = events[name].tail(5)
+    assert len(derniers), f"{name} : aucun signal a verifier"
+
+    for t, e in derniers.iterrows():
+        i = int(e["i_entry"])
+        temps_reel = strat(df.iloc[:i + 1])           # i devient la derniere barre close
+        assert not temps_reel.empty and temps_reel.index[-1] == t, (
+            f"{name} : le signal du {t} (barre {i}) n'apparait pas quand "
+            f"l'historique s'arrete a cette barre — invisible en live")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_entree_sur_la_derniere_barre_non_resolue(name, df, events):
+    """Une entree sans lendemain n'est pas un trade : les deux resolveurs
+    l'ecartent, au lieu de la solder a son propre prix d'entree."""
+    from goldlab.research import resolve_fast
+
+    ev = events[name]
+    derniere = ev.iloc[[-1]].copy()
+    derniere["i_entry"] = len(df) - 1                  # posee sur la derniere barre
+    assert apply_triple_barrier(df, derniere).empty
+    assert resolve_fast(df, derniere, max_bars=32).empty
+
+
+@pytest.mark.parametrize("name", NAMES)
 def test_entree_au_close_de_la_barre_de_decision(name, df, events):
     """L'entree doit valoir le close de `i_entry`, ni l'open ni la barre d'apres."""
     ev = events[name]
@@ -192,3 +232,72 @@ def test_sans_stop_geometrique_on_retombe_sur_l_atr():
     assert risk == pytest.approx(6.0)
     assert sl == pytest.approx(1994.0)
     assert tp == pytest.approx(2012.0)
+
+
+# --- entree dans la zone (option issue de l'audit) -------------------------
+
+def test_entry_in_zone_est_desactive_par_defaut(df):
+    """Le defaut ne doit RIEN changer : c'est une option de mesure, pas un reglage.
+
+    La regle 4 de CLAUDE.md interdit d'adopter une configuration qui n'a pas
+    ete choisie sur train puis mesuree ailleurs. L'option existe pour rendre
+    cette mesure possible, elle n'est pas une recommandation.
+    """
+    from goldlab.strategy import generate_signals
+    kw = dict(k=3.0, fib_hi=0.786, rr=3.0, exit_model="fib_cap", sl_cap_atr=3.0)
+    assert generate_signals(df, **kw).index.equals(
+        generate_signals(df, entry_in_zone=False, **kw).index)
+
+
+def test_entry_in_zone_ramene_les_entrees_dans_la_zone(df):
+    """Sans l'option, le contact est teste sur la MECHE et l'entree au CLOSE.
+
+    La bougie de confirmation etant haussiere, son close est en haut de la
+    bougie : une mèche qui pique la zone et remonte donne une entree bien moins
+    profonde que les 50 % annonces.
+    """
+    from goldlab.strategy import generate_signals
+    kw = dict(k=3.0, fib_hi=0.786, rr=3.0, exit_model="fib_cap", sl_cap_atr=3.0)
+    large = generate_signals(df, **kw)
+    stricte = generate_signals(df, entry_in_zone=True, **kw)
+
+    def hors(e):
+        return ((e["fib_depth"] < 0.50 - 1e-9) | (e["fib_depth"] > 0.786 + 1e-9)).mean()
+
+    assert hors(large) > 0.2, "le defaut historique laisse entrer hors zone"
+    assert hors(stricte) < 0.01, f"{hors(stricte):.1%} d'entrees encore hors zone"
+    assert stricte["fib_depth"].median() > large["fib_depth"].median()
+    assert len(stricte) < len(large)
+
+
+def test_entry_in_zone_decale_l_entree_autant_qu_il_la_filtre(df):
+    """Ce n'est PAS un filtre pur, et c'est important pour l'interpreter.
+
+    Quand le close sort de la zone, le setup n'est pas abandonne : on continue
+    d'attendre dans la zone, exactement comme `confirm_wait=True`. Une partie
+    des entrees est donc simplement DECALEE plus tard dans le meme setup, a un
+    horodatage que le defaut ne produisait pas. Mesure sur XAUUSD M15
+    2022-2026 (config de production) : sur 1 655 entrees, 990 gardent leur
+    horodatage et 665 sont decalees.
+
+    Consequence : on ne peut pas conclure en comparant les deux sur les seules
+    entrees communes — c'est une autre strategie, pas un sous-ensemble.
+    """
+    from goldlab.strategy import generate_signals
+    kw = dict(k=3.0, fib_hi=0.786, rr=3.0, exit_model="fib_cap", sl_cap_atr=3.0)
+    large = generate_signals(df, **kw)
+    stricte = generate_signals(df, entry_in_zone=True, **kw)
+    decalees = (~stricte.index.isin(large.index)).sum()
+    assert decalees > 0, ("l'option se comporte comme un filtre pur : la boucle "
+                          "d'attente n'a pas ete conservee")
+
+
+def test_entry_in_zone_traverse_le_registre(df):
+    """La strategie `fib` du registre doit relayer l'option, pas l'avaler dans **kw."""
+    import inspect
+    from goldlab.strategies import get_strategy
+    assert "entry_in_zone" in inspect.signature(get_strategy("fib")).parameters, \
+        "build_strategy_kwargs valide les noms contre cette signature"
+    a = get_strategy("fib")(df, k=3.0, fib_hi=0.786, rr=3.0, entry_in_zone=True)
+    b = get_strategy("fib")(df, k=3.0, fib_hi=0.786, rr=3.0)
+    assert len(a) < len(b)

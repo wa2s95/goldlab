@@ -357,15 +357,28 @@ def signals_ma_pullback(df: pd.DataFrame, *, fast: int = 50, slow: int = 200,
 def signals_fib(df: pd.DataFrame, *, k: float = 3.0, fib_hi: float = 0.786,
                 exit_model: str = "fib_cap", rr: float = 3.0,
                 sl_atr: float = 1.0, sl_cap_atr: float = 3.0,
-                atr_n: int = 14, **kw) -> pd.DataFrame:
+                atr_n: int = 14, entry_in_zone: bool = False,
+                confirm: str = "none",
+                confirm_wait: bool = True, rsi_band: float = 70.0,
+                macd_mode: str = "slope",
+                **kw) -> pd.DataFrame:
     """Strategie historique, exposee dans le registre comme REFERENCE.
 
     Elle n'est pas la pour etre reutilisee mais pour etre battue : toute
     nouvelle strategie doit etre comparee a elle sur les memes segments, avec
     la meme machinerie. Ses defauts sont ceux retenus dans SCALPING.md §5.
+
+    `confirm` / `rsi_band` / `macd_mode` sont declares explicitement plutot
+    que laisses a `**kw` : `live.build_strategy_kwargs` valide les noms de
+    parametres contre cette signature, et un nom absent y est refuse au
+    demarrage. Les laisser implicites reviendrait a ne pas pouvoir les passer
+    au bot.
     """
     from .strategy import generate_signals
     return generate_signals(df, k=k, fib_hi=fib_hi, rr=rr,
                             exit_model="fib" if exit_model in ("fib", "geo") else
                             ("atr" if exit_model == "atr" else "fib_cap"),
-                            sl_atr=sl_atr, sl_cap_atr=sl_cap_atr, atr_n=atr_n, **kw)
+                            sl_atr=sl_atr, sl_cap_atr=sl_cap_atr, atr_n=atr_n,
+                            entry_in_zone=bool(entry_in_zone),
+                            confirm=confirm, confirm_wait=bool(confirm_wait),
+                            rsi_band=rsi_band, macd_mode=macd_mode, **kw)

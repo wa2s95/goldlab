@@ -47,7 +47,7 @@ def test_une_panne_ne_tue_pas_la_boucle(tmp_path, monkeypatch):
     appels = {"n": 0}
     reconnexions = {"n": 0}
 
-    def iteration(config, journal, state_path, seen):
+    def iteration(config, journal, state_path, seen, progress=None):
         appels["n"] += 1
         if appels["n"] <= 2:
             raise _Panne("copy_rates_from_pos a echoue : (-10004, 'No connection')")
@@ -76,7 +76,7 @@ def test_les_incidents_sont_traces_hors_du_journal_de_signaux(tmp_path, monkeypa
     _neutralise_attente(monkeypatch)
     appels = {"n": 0}
 
-    def iteration(config, journal, state_path, seen):
+    def iteration(config, journal, state_path, seen, progress=None):
         appels["n"] += 1
         if appels["n"] == 1:
             raise _Panne("terminal MT5 ferme")
@@ -105,7 +105,7 @@ def test_le_compteur_de_pannes_repart_de_zero_apres_un_succes(tmp_path, monkeypa
     resultats = [_Panne("1"), None, _Panne("2"), KeyboardInterrupt()]
     appels = {"n": 0}
 
-    def iteration(config, journal, state_path, seen):
+    def iteration(config, journal, state_path, seen, progress=None):
         issue = resultats[appels["n"]]
         appels["n"] += 1
         if issue is not None:
@@ -130,7 +130,7 @@ def test_une_reconnexion_ratee_ne_tue_pas_la_boucle(tmp_path, monkeypatch):
     _neutralise_attente(monkeypatch)
     appels = {"n": 0}
 
-    def iteration(config, journal, state_path, seen):
+    def iteration(config, journal, state_path, seen, progress=None):
         appels["n"] += 1
         if appels["n"] >= 3:
             raise KeyboardInterrupt
@@ -155,7 +155,7 @@ def test_le_garde_fou_compte_demo_arrete_bien_le_bot(tmp_path, monkeypatch):
     """
     _neutralise_attente(monkeypatch)
 
-    def iteration(config, journal, state_path, seen):
+    def iteration(config, journal, state_path, seen, progress=None):
         raise _Panne("session perdue")
 
     def reconnexion_sur_compte_reel(config):

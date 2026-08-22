@@ -36,7 +36,7 @@ Write-Host "    Détail : SCALPING.md, section 6bis" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "Stratégie    : k=3 fib_hi=0.786 rr=3"
 Write-Host "Barrières    : Fibonacci plafonné à $SlCapAtr ATR"
-Write-Host "Time-stop    : $MaxHoldBars barres M15 ($($MaxHoldBars * 15 / 60)h)"
+Write-Host "Time-stop    : $MaxHoldBars barres de decision M15 ($($MaxHoldBars * 15 / 60)h)"
 Write-Host "Spread max   : $($MaxSpreadRatio * 100)% du risque"
 Write-Host "Positions    : max 1 ouverte simultanément"
 Write-Host "Risque/trade : $($RiskPct * 100)% du solde"

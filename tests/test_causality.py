@@ -62,3 +62,35 @@ def test_sl_prioritaire_sur_tp(df):
     ev = apply_triple_barrier(df, generate_signals(df))
     assert set(ev["label"].unique()) <= {0, 1}
     assert (ev.loc[ev["reason"] == "sl", "R"] < 0).all()
+
+
+def test_le_premier_pivot_n_est_pas_le_bord_de_la_fenetre(df):
+    """Le ZigZag amorce son extremum a high[0], qui n'est pas un swing.
+
+    L'emettre comme pivot fabriquerait une impulsion mesuree depuis un prix
+    arbitraire — donc une zone de Fibonacci et un stop arbitraires. Et surtout
+    ce prix CHANGE avec le point de depart de l'historique : deux fenetres
+    decalees d'une barre ne verraient pas la meme premiere impulsion.
+    """
+    for depart in (0, 1, 2, 5, 13):
+        pivots = zigzag_pivots(df.iloc[depart:depart + 3000], k=3.0)
+        assert pivots, "aucun pivot detecte"
+        assert pivots[0]["i"] > 0, (
+            f"depart={depart} : le premier pivot est l'amorce high[0], "
+            f"pas un extremum rencontre")
+
+
+def test_les_signaux_ne_dependent_pas_du_bord_gauche(df):
+    """Deux fenetres decalees doivent voir les MEMES trades sur leur partie commune.
+
+    C'est ce que fait le live a chaque iteration : il recharge une fenetre
+    glissante de n_bars barres. Si le bord gauche influencait les signaux, live
+    et backtest divergeraient sans que rien ne le signale.
+    """
+    a = generate_signals(df.iloc[0:8000], k=3.0, fib_hi=0.786, rr=3.0)
+    b = generate_signals(df.iloc[200:8000], k=3.0, fib_hi=0.786, rr=3.0)
+    # on ignore la zone de chauffe commune aux deux fenetres
+    debut = df.index[600]
+    ia, ib = a.index[a.index >= debut], b.index[b.index >= debut]
+    assert list(ia) == list(ib), (
+        f"{len(ia)} signaux contre {len(ib)} selon le point de depart de la fenetre")

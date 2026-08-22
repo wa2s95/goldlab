@@ -32,10 +32,12 @@ un joli backtest.**
    celles du run courant) — chaque nouveau `k`, `rr`, `fib-hi`, seuil, etc.
    testé incrémente ce compteur, même si le résultat n'est pas gardé.
 
-   **Compteur au 2026-08-10 : 2635.** (21 avant le balayage SL/TP, + 960
+   **Compteur au 2026-08-22 : 2661.** (21 avant le balayage SL/TP, + 960
    configurations dans `research_scalping.py`, + 16 pour le scalping serré
    <2h — voir `SCALPING.md` —, + 1296 pour la comparaison des familles
-   d'entrée en M15, H1 et H4 — voir `RESULTATS_STRATEGIES.md`.)
+   d'entrée en M15, H1 et H4 — voir `RESULTATS_STRATEGIES.md` —, + 25 pour
+   la confirmation RSI/MACD et le filtre macro — voir `MACRO.md` —, + 1 pour
+   l'entrée strictement dans la zone Fibonacci — voir `ENTREE_ZONE.md`.)
 
    Chaque échelle de temps balayée compte pour elle-même : un balayage H4
    n'annule pas le coût statistique du balayage M15, il s'y ajoute. C'est
@@ -86,6 +88,14 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
    « volatilité nulle » est indiscernable de « valeur manquante ». Vérifier
    `X.isna().mean()` après toute modification de `features.py`.
 
+4. **Un signal doit exister dès la clôture de SA barre** — pas une barre plus
+   tard. Le backtest ne voit pas la différence (il regarde tout l'historique),
+   le live ne voit que ça : `run_iteration` ne retient que les signaux datés
+   de la dernière barre close. Une boucle d'entrée qui s'arrête à `len(df)-1`
+   rend le bot définitivement muet sans lever la moindre erreur — c'est
+   arrivé, voir `MACRO.md` §1. Vérifié pour tout le registre par
+   `tests/test_strategies.py::test_signal_disponible_des_la_cloture_de_sa_barre`.
+
 # Ce qu'il reste à faire
 
 - [x] Recalculer les résultats de méta-labeling de `RESULTATS.md` (faussés par
@@ -105,9 +115,36 @@ résultats faux sans jamais lever d'erreur (détail dans `RESULTATS_STRATEGIES.m
       statistique est consommée.
 - [ ] Trouver plus d'historique (années 2000) : c'est la contrainte qui bloque
       maintenant, H4 n'offre que 23 567 barres sur 13,6 ans.
-- [ ] Filtre calendrier macro (NFP, CPI, FOMC) : pas d'entrée dans la fenêtre.
-      Seule idée de *recherche* encore ouverte, mais l'attente doit être basse :
-      il faudrait qu'elle déplace l'espérance de ~0,14 R pour changer un signe.
+- [x] Filtre calendrier macro (NFP, CPI, FOMC) : pas d'entrée dans la fenêtre.
+      → `goldlab/macro.py`, voir `MACRO.md`. **Question close, et pas par le
+      résultat : par le dénombrement.** En 13,6 ans, seules **36 entrées**
+      tombent dans une fenêtre d'annonce (−30/+30 min), et leur espérance est
+      indiscernable des 8 370 autres (p = 0,59). La séquence impulsion →
+      retracement → bougie de confirmation ne tombe presque jamais sur 8h30
+      New York : le bot évitait déjà ces fenêtres sans le savoir. Le filtre
+      reste actif par défaut en live comme règle d'**exécution** (bougie à
+      5 × l'amplitude médiane, slippage réel hors de proportion avec les
+      8 points forfaitaires du backtest), pas d'espérance.
+      Dates CPI absentes du calendrier livré, volontairement : aucune règle
+      ne les engendre et les inventer serait pire que ne pas filtrer.
+- [x] Confirmation RSI/MACD sur les entrées Fibonacci → `MACRO.md` §2.
+      **Résultat négatif** : gagne sur le train (+0,068 contre +0,052, t=1,14
+      donc du bruit), perd sur le TEST (+0,062 contre +0,087), divise le
+      nombre de trades par 2,5, DSR = 0,41. Options disponibles
+      (`--confirm`), défaut `none`. Ne pas ré-optimiser le seuil RSI sur cet
+      historique : c'est là que se trouve tout le pouvoir discriminant, et sa
+      puissance statistique est consommée.
+- [x] Entrée strictement dans la zone Fibonacci → `ENTREE_ZONE.md`.
+      **Résultat négatif sur les quatre segments**, et pour une raison
+      arithmétique : le coût est fixe en dollars, donc entrer plus profond
+      réduit le risque et *augmente* le coût/risque (0,027 → 0,035). Même
+      mécanisme que `SCALPING.md` §4, atteint par une porte différente — la
+      géométrie de l'entrée et non le calibrage du stop. Surtout : les 58 %
+      d'entrées « hors zone » rapportent autant que les autres (+0,064 contre
+      +0,068 R, p = 0,94). **Le défaut était dans la docstring, pas dans les
+      trades.** Option `--entry-in-zone` disponible, défaut désactivé, et il
+      n'y a plus de raison de l'activer. Ne pas rouvrir en balayant `fib_lo` /
+      `fib_hi` : puissance statistique consommée.
 - [~] ~~Étude d'ablation feature par feature.~~ **Abandonnée, et c'est un
       résultat, pas un renoncement.** L'ablation mesure la contribution de
       chaque feature à un modèle — encore faut-il que le modèle ait une

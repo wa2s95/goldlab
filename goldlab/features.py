@@ -39,6 +39,102 @@ def rsi(close: pd.Series, n: int = 14) -> pd.Series:
     return 100 - 100 / (1 + gain / loss.replace(0, np.nan))
 
 
+def macd(close: pd.Series, fast: int = 12, slow: int = 26,
+         signal: int = 9) -> pd.DataFrame:
+    """MACD classique : colonnes `macd`, `signal`, `hist`.
+
+    Les trois EMA sont recursives et `adjust=False` : la valeur en t ne depend
+    que du passe, et tronquer l'historique apres t ne la modifie pas. C'est ce
+    qui permet de l'utiliser comme confirmation d'entree sans casser
+    `test_signaux_ne_dependent_pas_du_futur`.
+    """
+    ema_f = close.ewm(span=fast, adjust=False).mean()
+    ema_s = close.ewm(span=slow, adjust=False).mean()
+    line = ema_f - ema_s
+    sig = line.ewm(span=signal, adjust=False).mean()
+    return pd.DataFrame({"macd": line, "signal": sig, "hist": line - sig})
+
+
+def momentum_confirmation(df: pd.DataFrame, mode: str = "none",
+                          rsi_n: int = 14, rsi_band: float = 70.0,
+                          macd_mode: str = "slope",
+                          macd_fast: int = 12, macd_slow: int = 26,
+                          macd_signal: int = 9) -> tuple[np.ndarray, np.ndarray]:
+    """Masques (long_ok, short_ok) de confirmation d'elan, barre par barre.
+
+    Renvoie deux tableaux booleens de la longueur de `df` : la barre i
+    autorise-t-elle une entree longue / courte ? Une strategie de retracement
+    s'en sert comme SECOND avis : la zone Fibonacci dit *ou* entrer, la
+    confirmation dit si l'elan est effectivement en train de repartir dans le
+    sens de l'impulsion, ou si le prix continue simplement de descendre a
+    travers la zone.
+
+    Modes :
+
+    - "none"  : tout est autorise (comportement historique, defaut).
+    - "rsi"   : le RSI doit se retourner DANS le sens du trade (rsi[i] >
+      rsi[i-1] pour un achat) ET rester sous `rsi_band` (au-dessus de
+      100 - rsi_band pour une vente).
+
+      Le seuil porte donc tout le pouvoir discriminant, et son sens change
+      avec sa valeur : a 70 il ne fait qu'ecarter les entrees deja
+      surachetees ; a 45-50 il exige que le repli ait reellement refroidi
+      l'elan avant d'acheter. Le retournement seul, lui, n'apporte presque
+      rien sur cette strategie : la bougie de confirmation est deja haussiere,
+      donc le RSI monte presque toujours. C'est mesure, pas suppose.
+    - "macd"  : `macd_mode="slope"` demande un histogramme qui se redresse
+      (hist[i] > hist[i-1] pour un achat) — c'est la lecture la plus reactive,
+      et la seule qui ait un sens sur un retracement, ou le croisement a
+      souvent deja eu lieu. `macd_mode="cross"` exige en plus que la ligne
+      MACD soit du bon cote de sa ligne de signal, ce qui est plus lent mais
+      plus selectif.
+    - "both"  : les deux conditions simultanement.
+
+    Toutes les comparaisons portent sur i et i-1 uniquement : rien du futur.
+    Les barres ou l'indicateur n'est pas encore defini (NaN de chauffe)
+    renvoient False — refuser un signal faute d'information vaut mieux que
+    l'accepter par defaut.
+    """
+    if mode not in ("none", "rsi", "macd", "both"):
+        raise ValueError(f"mode de confirmation inconnu : {mode!r} "
+                         "(attendu 'none', 'rsi', 'macd' ou 'both')")
+    if macd_mode not in ("slope", "cross"):
+        raise ValueError(f"macd_mode inconnu : {macd_mode!r} (attendu 'slope' ou 'cross')")
+
+    n = len(df)
+    long_ok = np.ones(n, dtype=bool)
+    short_ok = np.ones(n, dtype=bool)
+    if mode == "none":
+        return long_ok, short_ok
+
+    if mode in ("rsi", "both"):
+        r = rsi(df["close"], rsi_n).to_numpy()
+        monte = np.zeros(n, dtype=bool)
+        monte[1:] = r[1:] > r[:-1]
+        descend = np.zeros(n, dtype=bool)
+        descend[1:] = r[1:] < r[:-1]
+        defini = np.isfinite(r)
+        long_ok &= monte & defini & (r < rsi_band)
+        short_ok &= descend & defini & (r > 100.0 - rsi_band)
+
+    if mode in ("macd", "both"):
+        m = macd(df["close"], macd_fast, macd_slow, macd_signal)
+        hist = m["hist"].to_numpy()
+        line, sig = m["macd"].to_numpy(), m["signal"].to_numpy()
+        hausse = np.zeros(n, dtype=bool)
+        hausse[1:] = hist[1:] > hist[:-1]
+        baisse = np.zeros(n, dtype=bool)
+        baisse[1:] = hist[1:] < hist[:-1]
+        defini = np.isfinite(hist)
+        long_ok &= hausse & defini
+        short_ok &= baisse & defini
+        if macd_mode == "cross":
+            long_ok &= line > sig
+            short_ok &= line < sig
+
+    return long_ok, short_ok
+
+
 def hurst(close: pd.Series, window: int = 200) -> pd.Series:
     """Exposant de Hurst glissant (>0.5 persistant, <0.5 mean-reverting)."""
     logp = np.log(close)

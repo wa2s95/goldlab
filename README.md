@@ -119,6 +119,15 @@ coûts, pas la stratégie. Détail, plus trois défauts silencieux du pipeline
 corrigés au passage, dans
 [RESULTATS_STRATEGIES.md](RESULTATS_STRATEGIES.md).
 
+Deux idées classiques de plus ont été testées et rendent un résultat négatif :
+la confirmation d'élan RSI/MACD sur les entrées (gagne sur le train, perd sur
+le TEST, divise le nombre de trades par 2,5) et le filtre calendrier macro
+(NFP, FOMC) — dont la question se referme sur un dénombrement plutôt que sur
+un résultat : **49 entrées seulement, en 13,6 ans, tombent dans une fenêtre
+d'annonce**. Le même document raconte comment une borne de boucle a rendu le
+bot live muet pendant trois jours sans lever la moindre erreur :
+[MACRO.md](MACRO.md).
+
 Sur données synthétiques (bruit + coûts), le pipeline ne trouve aucun alpha.
 **C'est le résultat attendu et c'est la preuve qu'il ne ment pas.** Un
 framework qui trouve de l'alpha dans du bruit est un framework cassé.

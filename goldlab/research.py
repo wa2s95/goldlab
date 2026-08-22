@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from .data import load_dukascopy, load_mt5_csv
+from .labeling import drop_unresolvable
 
 POINT_VALUE = 0.01          # 1 point XAUUSD = 0.01 $
 SLIPPAGE_POINTS = 8.0       # hypothese pessimiste, identique au reste du projet
@@ -87,6 +88,7 @@ def resolve_fast(df: pd.DataFrame, ev: pd.DataFrame, max_bars: int,
     """
     h, l, c = (df[x].to_numpy() for x in ("high", "low", "close"))
     n = len(df)
+    ev = drop_unresolvable(ev, n)          # meme regle que la reference
     if "spread" in df.columns and df["spread"].notna().any():
         spr = df["spread"].to_numpy()
     else:
