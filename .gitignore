@@ -6,5 +6,7 @@ __pycache__/
 
 # Etat runtime du bot live (reprise apres redemarrage), non reproductible et sans valeur d'archive
 *.state.json
+# Journal du watchdog (watchdog_bot.ps1) : purement local, sans valeur d'archive
+watchdog.log
 # Sorties regenerables par les scripts de recherche
 research_entries*.csv

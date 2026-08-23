@@ -29,7 +29,13 @@ param(
     [string]$MacdMode = "slope",
     [switch]$NoMacroFilter,
     [int]$MacroBefore = 30,
-    [int]$MacroAfter = 30
+    [int]$MacroAfter = 30,
+    # Reserve aux lancements automatises (watchdog_bot.ps1, tache planifiee) :
+    # saute les "Appuyez sur Entree pour fermer" qui, sans terminal interactif
+    # pour les recevoir, bloqueraient le processus indefiniment — meme en
+    # sortie normale. Chaque crash aurait laisse une coquille PowerShell
+    # fantome, invisible mais jamais liberee.
+    [switch]$NonInteractive
 )
 
 Set-Location $PSScriptRoot
@@ -91,12 +97,12 @@ catch {
     Write-Host "❌ ERREUR : le bot s'est arrêté anormalement." -ForegroundColor Red
     Write-Host "   Vérifiez que MT5 est lancé et connecté." -ForegroundColor Red
     Write-Host ""
-    Read-Host "Appuyez sur Entrée pour fermer"
+    if (-not $NonInteractive) { Read-Host "Appuyez sur Entrée pour fermer" }
     exit 1
 }
 
 Write-Host ""
 Write-Host "✓ Bot arrêté normalement." -ForegroundColor Green
 Write-Host "Journal : $journal" -ForegroundColor Green
-Read-Host "Appuyez sur Entrée pour fermer"
+if (-not $NonInteractive) { Read-Host "Appuyez sur Entrée pour fermer" }
 exit 0

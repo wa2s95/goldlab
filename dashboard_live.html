@@ -124,6 +124,9 @@ tbody tr:last-child td{border-bottom:none}
 .vide{color:var(--ink-faint);font-size:13px;padding:4px 0}
 .err{border-left:3px solid var(--rouge);background:var(--rouge-wash);color:var(--rouge);
   padding:10px 14px;border-radius:0 3px 3px 0;font-family:"IBM Plex Mono",monospace;font-size:12px}
+.info-pause{border-left:3px solid var(--gris);background:var(--gris-wash);color:var(--ink-soft);
+  padding:14px 18px;border-radius:0 3px 3px 0;font-size:13.5px;display:flex;flex-direction:column;gap:3px}
+.info-pause b{color:var(--ink);font-family:"IBM Plex Sans Condensed",sans-serif;font-size:14.5px}
 .an{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;background:var(--surface);
   border-bottom:1px solid var(--rule-soft)}
 .an:last-child{border-bottom:none}
@@ -429,7 +432,15 @@ async function tick() {
   try {
     const d = await (await fetch("/api", {cache: "no-store"})).json();
     echecs = 0;
-    $("erreurs").innerHTML = (d.erreurs || []).map(e => `<div class="err">${esc(e)}</div>`).join("");
+    if (d.mt5_non_lance) {
+      $("erreurs").innerHTML = `<div class="info-pause">
+          <b>MT5 n'est pas lancé</b>
+          <span>Ce tableau de bord ne le démarre jamais lui-même — ouvrez le terminal
+            manuellement pour voir les données en direct.</span>
+        </div>`;
+    } else {
+      $("erreurs").innerHTML = (d.erreurs || []).map(e => `<div class="err">${esc(e)}</div>`).join("");
+    }
     rendreVerdict(d); rendreFeux(d); rendreFond(); rendreMarche(d); rendreSetup(d);
     rendreChamps(d); rendreInutilises(d); rendreSymbole(d);
     rendrePositions(d); rendreJournal(d); rendreAnalyses(d); rendreGele(d);

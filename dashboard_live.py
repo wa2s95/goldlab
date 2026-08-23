@@ -29,6 +29,7 @@ comme une invitation a trader ce systeme en reel. Elle n'en est pas une.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -141,15 +142,43 @@ _verrou = threading.Lock()
 _connecte = False
 
 
+def _mt5_deja_lance() -> bool:
+    """Le terminal MT5 tourne-t-il deja, independamment de ce module ?
+
+    `mt5.initialize()` LANCE le terminal automatiquement s'il n'est pas deja
+    ouvert — comportement documente de la bibliotheque, mais dangereux ici :
+    ce tableau de bord interroge /api toutes les 5 s des qu'un onglet est
+    ouvert. Sans ce garde-fou, un onglet epingle ou restaure par Chrome au
+    demarrage suffisait a demarrer MT5 tout seul, sans la moindre action de
+    l'utilisateur — exactement le symptome « j'ouvre Chrome, MT5 s'ouvre ».
+    `tasklist` evite d'ajouter une dependance (psutil) pour une simple
+    detection de processus.
+    """
+    try:
+        sortie = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq terminal64.exe", "/NH"],
+            capture_output=True, text=True, timeout=5,
+        )
+        return "terminal64.exe" in sortie.stdout
+    except Exception:
+        return False          # prudence : si on ne peut pas verifier, on ne lance rien
+
+
 def _assurer_connexion() -> bool:
     """Ouvre la session MT5 une seule fois, la rouvre si elle est tombee.
 
     Reinitialiser a chaque requete marchait, mais faisait battre l'IPC du
     terminal toutes les 5 secondes alors que le bot s'en sert au meme moment.
+
+    NE JAMAIS lancer le terminal soi-meme (voir `_mt5_deja_lance`) : ce module
+    lit, il ne demarre rien.
     """
     global _connecte
     if _connecte and mt5.terminal_info() is not None:
         return True
+    if not _mt5_deja_lance():
+        _connecte = False
+        return False
     _connecte = bool(mt5.initialize())
     return _connecte
 
@@ -495,6 +524,9 @@ def instantane() -> dict:
                             "max_spread_ratio": MAX_SPREAD_RATIO,
                             "max_entry_drift": MAX_ENTRY_DRIFT}}
     try:
+        if not _mt5_deja_lance():
+            out["mt5_non_lance"] = True
+            return out
         if not _assurer_connexion():
             out["erreurs"].append(f"mt5.initialize : {mt5.last_error()}")
             return out
