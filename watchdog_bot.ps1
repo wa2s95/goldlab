@@ -23,11 +23,21 @@
 # journal horodate est simplement cree a chaque relance, ce qui est deja le
 # comportement normal de run_bot_scalping.ps1.
 #
-# Ce script ne fait QUE demarrer le paper-trading (run_bot_scalping.ps1 sans
-# -LiveOrders). Il n'active jamais d'ordres reels de lui-meme.
+# ORDRES REELS (-LiveOrders)
+# --------------------------
+# Par defaut ce script demarre le PAPER-TRADING : aucun ordre n'est envoye au
+# broker. Le commutateur -LiveOrders le fait relancer le bot en mode ordres
+# reels, et le watchdog conserve alors ce mode a chaque relance automatique.
+#
+# Ce mode reste protege par `live.enforce_demo_account()`, verifie au demarrage
+# ET apres chaque reconnexion : si le terminal pointe sur un compte NON demo,
+# le bot refuse de demarrer et s'arrete. Teste le 2026-08-24 : un compte reel
+# simule (trade_mode=2) est bien refuse. Le watchdog relancerait alors un bot
+# qui mourrait aussitot — bruyant dans watchdog.log, jamais dangereux.
 
 param(
     [switch]$Boucle,
+    [switch]$LiveOrders,
     [int]$IntervalleSecondes = 300
 )
 
@@ -58,11 +68,13 @@ function Test-EtRelancer {
         # -NonInteractive : sans lui, run_bot_scalping.ps1 se termine sur un
         # Read-Host qui, ici, ne recevra jamais d'entree — le processus resterait
         # fantome en memoire indefiniment a chaque crash.
-        Start-Process -FilePath "powershell.exe" `
-            -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", `
-                          (Join-Path $PSScriptRoot "run_bot_scalping.ps1"), "-NonInteractive" `
-            -WindowStyle Hidden
-        Write-Log "Relance envoyee (run_bot_scalping.ps1, paper-trading)"
+        $arguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                       (Join-Path $PSScriptRoot "run_bot_scalping.ps1"), "-NonInteractive")
+        if ($LiveOrders) { $arguments += "-LiveOrders" }
+
+        Start-Process -FilePath "powershell.exe" -ArgumentList $arguments -WindowStyle Hidden
+        $mode = if ($LiveOrders) { "ORDRES REELS (compte demo)" } else { "paper-trading" }
+        Write-Log "Relance envoyee (run_bot_scalping.ps1, $mode)"
     }
     catch {
         Write-Log "ECHEC de la relance : $($_.Exception.Message)"
@@ -84,7 +96,8 @@ if ($autres) {
     exit 0
 }
 
-Write-Log "=== watchdog demarre en mode boucle (toutes les $IntervalleSecondes s, PID $moi) ==="
+$modeDemarrage = if ($LiveOrders) { "ORDRES REELS (compte demo)" } else { "paper-trading" }
+Write-Log "=== watchdog demarre en mode boucle — $modeDemarrage (toutes les $IntervalleSecondes s, PID $moi) ==="
 while ($true) {
     Test-EtRelancer
     Start-Sleep -Seconds $IntervalleSecondes
